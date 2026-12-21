@@ -276,10 +276,19 @@ html,body,#book,#shelves{overflow-anchor:none}
 .ob .leaf{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}
 .ob .leaf.anim{transition:transform .6s cubic-bezier(.32,.72,.28,1)}
 .ob .leaf>.pg{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;box-shadow:none;border-radius:2px 9px 9px 2px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.ob .leaf:after{content:"";position:absolute;inset:0;border-radius:9px 2px 2px 9px;background:#f1e9da linear-gradient(270deg,rgba(80,50,20,.16),transparent 22%);transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ob .leaf:after{content:"";position:absolute;inset:0;border-radius:9px 2px 2px 9px;background:var(--bk,#f1e9da) linear-gradient(270deg,rgba(80,50,20,.16),transparent 22%);transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .ob .leaf .shade{position:absolute;inset:0;pointer-events:none;border-radius:2px 9px 9px 2px;background:linear-gradient(90deg,rgba(60,35,15,.22),transparent 45%);opacity:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .ob .leaf.turn .shade{opacity:var(--sh,0)}
-.ob .leaf.turn>.pg{box-shadow:-4px 4px 14px rgba(40,25,10,.22)}
+.ob .cs{position:absolute;top:0;height:100%;transform-origin:0 50%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.ob .cf,.ob .cb{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ob .cb{transform:rotateY(180deg)}
+.ob .cf .pg{border-radius:0}
+.ob .csh{position:absolute;inset:0;background:#3a2612;opacity:0;pointer-events:none}
+.ob .cov{background:transparent;overflow:visible}
+.ob .cov .nbw{position:absolute;inset:0;width:100%;height:100%}
+.ob .cov .nb{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+.ob .cov .nb .bc,.ob .cov .nb .ed,.ob .cov .nb .pg1,.ob .cov .nb .sp{display:none}
+.ob .cov .nb .fr{left:0;right:0;top:0;bottom:0;border-radius:2px 9px 9px 2px;transition:none;transform:none}
 .ob .mtabs{position:absolute;right:0;top:12%;bottom:3%;width:34px;display:flex;flex-direction:column;gap:3px;z-index:0}
 .ob .mtab{flex:1;min-height:0;width:30px;margin-left:0;padding:0 0 0 7px;border:0;border-radius:0 8px 8px 0;background:var(--t);color:#4a3328;font-size:9.5px;white-space:nowrap;letter-spacing:-.03em;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:inset 3px 0 0 rgba(0,0,0,.06),1px 1px 2px rgba(0,0,0,.15);transition:width .2s,filter .2s;font-family:var(--en),"PingFang TC",sans-serif}
 .ob .mtab.empty{filter:saturate(.45) brightness(1.04);opacity:.75}
@@ -713,24 +722,43 @@ function openReader(){
         ml.forEach(e=>{pages.push(card(e,pages.length+1));marks.push(m)});}
       pages.push(base[base.length-1]);marks.push(12);
     }else{pages=base;marks=base.map(()=>'s')}
+    pages.unshift(`<article class="pg cov">${notebook(key,list.length)}</article>`);marks.unshift('c');
     const cnt=m=>list.filter(e=>Number(e.date.slice(5,7))===m).length;
     const tabs=isY?`<button class="tsum" data-go="s">總覽</button><div class="mtabs">${MON.map((_,i)=>`<button class="mtab${cnt(i+1)?'':' empty'}" style="--t:${MCOL[i]}" data-go="${i+1}" aria-label="${i+1} 月">${i+1}月</button>`).join('')}</div>`:'';
     $('#stage').hidden=true;r.classList.add('obr');r.hidden=false;
-    r.innerHTML=`<h2 class="obh">${isY?p+' 年度之書':Number(p.slice(5))+' 月 · '+p.slice(0,4)}</h2><div class="ob" style="--d:${col.d}">${tabs}<div class="obk"><div class="pages" id="strip" tabindex="0" aria-label="書頁">${pages.map(h=>`<div class="leaf">${h}<i class="shade"></i></div>`).join('')}</div><i class="rib"></i></div></div><div class="nav"><button id="pprev" aria-label="上一頁">‹</button><span id="pnum">1 / ${pages.length}</span><button id="pnext" aria-label="下一頁">›</button><button class="close" id="openDesign">封面設計</button></div>`;
+    r.innerHTML=`<h2 class="obh">${isY?p+' 年度之書':Number(p.slice(5))+' 月 · '+p.slice(0,4)}</h2><div class="ob" style="--d:${col.d}">${tabs}<div class="obk"><div class="pages" id="strip" tabindex="0" aria-label="書頁">${pages.map((h,k)=>`<div class="leaf"${k?'':` style="--bk:${col.d}"`}>${h}<i class="shade"></i></div>`).join('')}</div><i class="rib"></i></div></div><div class="nav"><button id="pprev" aria-label="上一頁">‹</button><span id="pnum">封面</span><button id="pnext" aria-label="下一頁">›</button><button class="close" id="openDesign">封面設計</button></div>`;
     const s=$('#strip'),ps=[...s.children],N=ps.length,w=()=>s.clientWidth||1;
     const slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
     let i=0,busy=false;
-    const setA=(el,a)=>{el.style.transform=a?`rotateY(${a}deg)`:'';el.style.setProperty('--sh',String(Math.sin(Math.abs(a)*Math.PI/180)))};
+    /* 柔軟的紙：翻動中的那一頁切成細長條，一條接一條各轉一點點，整張紙就會彎出弧度 */
+    const NS=12,CURL=95;
+    const curlOn=el=>{if(el._c)return;const pg0=el.firstElementChild,W=s.clientWidth,H=s.clientHeight,sw=W/NS,bk=el.style.getPropertyValue('--bk')||'#f1e9da';
+      const sc=[...pg0.querySelectorAll('.in,.pl,.tk')].map(x=>x.scrollTop),strips=[];let par=el;
+      for(let k=0;k<NS;k++){const st=document.createElement('div');st.className='cs';st.style.left=(k?sw:0)+'px';st.style.width=(sw+1.6)+'px';
+        const f=document.createElement('div');f.className='cf';const c=pg0.cloneNode(true);c.style.cssText=`position:absolute;top:0;left:${-k*sw}px;width:${W}px;height:${H}px;aspect-ratio:auto;box-shadow:none;margin:0`;
+        f.append(c);const sh=document.createElement('i');sh.className='csh';f.append(sh);
+        const b=document.createElement('div');b.className='cb';b.style.backgroundColor=bk;const bsh=document.createElement('i');bsh.className='csh';b.append(bsh);
+        st.append(f,b);st._f=sh;st._b=bsh;par.append(st);par=st;strips.push(st);
+        [...c.querySelectorAll('.in,.pl,.tk')].forEach((x,n)=>x.scrollTop=sc[n]||0)}
+      pg0.style.visibility='hidden';el.querySelector(':scope>.shade').style.display='none';el._c=strips;el.style.transform=''};
+    const curlOff=el=>{if(!el._c)return;el._c[0].remove();el._c=null;el.firstElementChild.style.visibility='';el.querySelector(':scope>.shade').style.display=''};
+    const setA=(el,a)=>{
+      if(!el._c){el.style.transform=a?`rotateY(${a}deg)`:'';el.style.setProperty('--sh',String(Math.sin(Math.abs(a)*Math.PI/180)));return}
+      const t=Math.min(1,Math.max(0,-a/180)),c=Math.sin(t*Math.PI)*CURL,tot=NS*(NS-1)/2;let cum=0;
+      el._c.forEach((st,k)=>{const d=k?-c*k/tot:a+c*.35;cum+=d;st.style.transform=`rotateY(${d}deg)`;
+        const lit=Math.abs(Math.sin(cum*Math.PI/180));st._f.style.opacity=(lit*.32).toFixed(3);st._b.style.opacity=((1-lit)*.18+.04).toFixed(3)})};
     const layout=()=>{ps.forEach((el,k)=>{el.classList.remove('anim','turn');el.style.zIndex=k<i?k:1000-k;setA(el,k<i?-180:0);el.style.visibility=(k===i||k===i+1)?'visible':'hidden'});
-      $('#pnum').textContent=`${i+1} / ${N}`;
+      $('#pnum').textContent=i?`${i} / ${N-1}`:'封面';
       const m=String(marks[i]);r.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===m?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))};
     layout();
     /* 把一張紙從 a 度轉到 b 度，轉完再整理 */
-    const spin=(el,a,b,done)=>{el.classList.add('turn');setA(el,a);
-      if(!slow){setA(el,b);done();return}
-      el.getBoundingClientRect();el.classList.add('anim');setA(el,b);
-      let ok=false;const fin=()=>{if(ok)return;ok=true;el.removeEventListener('transitionend',fin);done()};
-      el.addEventListener('transitionend',fin);setTimeout(fin,750)};
+    const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+    const spin=(el,a,b,done)=>{
+      if(!slow){curlOff(el);setA(el,b);done();return}
+      curlOn(el);const t0=performance.now(),dur=Math.max(260,820*Math.abs(b-a)/180);
+      const step=now=>{const x=Math.min(1,(now-t0)/dur);setA(el,a+(b-a)*ease(x));
+        if(x<1)requestAnimationFrame(step);else{curlOff(el);done()}};
+      requestAnimationFrame(step)};
     /* 翻到第 j 頁：往後翻是把目前這張翻到左邊，往前翻是把目標那張翻回來 */
     const goto=j=>{j=Math.max(0,Math.min(N-1,j));if(j===i||busy)return;busy=true;
       if(j>i){const top=ps[i],under=ps[j];under.style.zIndex=1000-i-1;under.style.visibility='visible';
@@ -754,7 +782,7 @@ function openReader(){
         if(dx<0&&i<N-1){drag.mode='next';drag.el=ps[i];ps[i+1].style.visibility='visible'}
         else if(dx>0&&i>0){drag.mode='prev';drag.el=ps[i-1];drag.el.style.zIndex=3000;drag.el.style.visibility='visible'}
         else{drag.mode='none'}
-        drag.el?.classList.add('turn')}
+        if(drag.el&&slow)curlOn(drag.el)}
       if(e.cancelable)e.preventDefault();
       if(!drag.el)return;
       const f=Math.max(0,Math.min(1,Math.abs(dx)/(w()*0.85)));drag.dx=dx;
