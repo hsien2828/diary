@@ -1,5 +1,5 @@
 // 讓糰糰日記沒有網路也能打開。日記內容不經過這裡，只存在手機的 IndexedDB。
-const CACHE='tuantuan-v1';
+const CACHE='tuantuan-v2';
 const CORE=['./','./index.html','./manifest.webmanifest','./apple-touch-icon.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
