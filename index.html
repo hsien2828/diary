@@ -269,11 +269,17 @@ html,body,#book,#shelves{overflow-anchor:none}
 .ob{position:relative;width:min(78vw,340px);margin:0 auto;padding-right:26px;box-sizing:content-box;animation:fade .6s}
 .ob .obk{position:relative;height:min(68vh,calc(min(78vw,340px)*1.5));background:var(--d,#5b3a2a);border-radius:5px 14px 14px 5px;padding:9px 11px 9px 0;box-shadow:0 18px 30px -16px rgba(40,25,10,.6)}
 .ob .obk:before{content:"";position:absolute;left:-7px;top:12px;bottom:12px;width:9px;border-radius:3px 0 0 3px;background:repeating-linear-gradient(90deg,#fffdf7 0 2px,#e8dfcf 2px 3px);box-shadow:-1px 0 0 #d9ccb7}
-.ob .pages{position:relative;z-index:1;height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:2px 9px 9px 2px;background:#fbf7ee;overscroll-behavior-x:contain}
+.ob .pages{position:relative;z-index:1;height:100%;perspective:2200px;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .ob .pages::-webkit-scrollbar{display:none}
 .ob .pages:focus,.ob .pages:focus-visible{outline:none}
-.ob .pages>.pg{flex:0 0 100%;width:100%;height:100%;aspect-ratio:auto;box-shadow:none;border-radius:0;scroll-snap-align:start;scroll-snap-stop:always}
-.ob .pages>.ticket{border-radius:0}
+/* 翻頁：每一頁是一張紙，以左邊書背為軸翻過去 */
+.ob .leaf{position:absolute;inset:0;transform-origin:0 50%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}
+.ob .leaf.anim{transition:transform .6s cubic-bezier(.32,.72,.28,1)}
+.ob .leaf>.pg{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;box-shadow:none;border-radius:2px 9px 9px 2px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ob .leaf:after{content:"";position:absolute;inset:0;border-radius:9px 2px 2px 9px;background:#f1e9da linear-gradient(270deg,rgba(80,50,20,.16),transparent 22%);transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ob .leaf .shade{position:absolute;inset:0;pointer-events:none;border-radius:2px 9px 9px 2px;background:linear-gradient(90deg,rgba(60,35,15,.22),transparent 45%);opacity:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.ob .leaf.turn .shade{opacity:var(--sh,0)}
+.ob .leaf.turn>.pg{box-shadow:-4px 4px 14px rgba(40,25,10,.22)}
 .ob .mtabs{position:absolute;right:0;top:12%;bottom:3%;width:34px;display:flex;flex-direction:column;gap:3px;z-index:0}
 .ob .mtab{flex:1;min-height:0;width:30px;margin-left:0;padding:0 0 0 7px;border:0;border-radius:0 8px 8px 0;background:var(--t);color:#4a3328;font-size:9.5px;white-space:nowrap;letter-spacing:-.03em;font-weight:600;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:inset 3px 0 0 rgba(0,0,0,.06),1px 1px 2px rgba(0,0,0,.15);transition:width .2s,filter .2s;font-family:var(--en),"PingFang TC",sans-serif}
 .ob .mtab.empty{filter:saturate(.45) brightness(1.04);opacity:.75}
@@ -710,17 +716,52 @@ function openReader(){
     const cnt=m=>list.filter(e=>Number(e.date.slice(5,7))===m).length;
     const tabs=isY?`<button class="tsum" data-go="s">總覽</button><div class="mtabs">${MON.map((_,i)=>`<button class="mtab${cnt(i+1)?'':' empty'}" style="--t:${MCOL[i]}" data-go="${i+1}" aria-label="${i+1} 月">${i+1}月</button>`).join('')}</div>`:'';
     $('#stage').hidden=true;r.classList.add('obr');r.hidden=false;
-    r.innerHTML=`<h2 class="obh">${isY?p+' 年度之書':Number(p.slice(5))+' 月 · '+p.slice(0,4)}</h2><div class="ob" style="--d:${col.d}">${tabs}<div class="obk"><div class="pages" id="strip" tabindex="0" aria-label="書頁">${pages.join('')}</div><i class="rib"></i></div></div><div class="nav"><button id="pprev" aria-label="上一頁">‹</button><span id="pnum">1 / ${pages.length}</span><button id="pnext" aria-label="下一頁">›</button><button class="close" id="closeBk">闔上</button></div>`;
-    const s=$('#strip'),ps=[...s.children],w=()=>s.clientWidth||1;
-    const cur=()=>Math.min(ps.length-1,Math.max(0,Math.round(s.scrollLeft/w())));
-    const mark=()=>{const i=cur();$('#pnum').textContent=`${i+1} / ${ps.length}`;
+    r.innerHTML=`<h2 class="obh">${isY?p+' 年度之書':Number(p.slice(5))+' 月 · '+p.slice(0,4)}</h2><div class="ob" style="--d:${col.d}">${tabs}<div class="obk"><div class="pages" id="strip" tabindex="0" aria-label="書頁">${pages.map(h=>`<div class="leaf">${h}<i class="shade"></i></div>`).join('')}</div><i class="rib"></i></div></div><div class="nav"><button id="pprev" aria-label="上一頁">‹</button><span id="pnum">1 / ${pages.length}</span><button id="pnext" aria-label="下一頁">›</button><button class="close" id="closeBk">闔上</button></div>`;
+    const s=$('#strip'),ps=[...s.children],N=ps.length,w=()=>s.clientWidth||1;
+    const slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+    let i=0,busy=false;
+    const setA=(el,a)=>{el.style.transform=a?`rotateY(${a}deg)`:'';el.style.setProperty('--sh',String(Math.sin(Math.abs(a)*Math.PI/180)))};
+    const layout=()=>{ps.forEach((el,k)=>{el.classList.remove('anim','turn');el.style.zIndex=k<i?k:1000-k;setA(el,k<i?-180:0);el.style.visibility=(k===i||k===i+1)?'visible':'hidden'});
+      $('#pnum').textContent=`${i+1} / ${N}`;
       const m=String(marks[i]);r.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===m?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))};
-    let raf=0;s.addEventListener('scroll',()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(mark)},{passive:true});mark();
-    const goto=(i,sm=true)=>s.scrollTo({left:i*w(),behavior:sm?'smooth':'auto'});
-    const go=d=>goto(cur()+d);
+    layout();
+    /* 把一張紙從 a 度轉到 b 度，轉完再整理 */
+    const spin=(el,a,b,done)=>{el.classList.add('turn');setA(el,a);
+      if(!slow){setA(el,b);done();return}
+      el.getBoundingClientRect();el.classList.add('anim');setA(el,b);
+      let ok=false;const fin=()=>{if(ok)return;ok=true;el.removeEventListener('transitionend',fin);done()};
+      el.addEventListener('transitionend',fin);setTimeout(fin,750)};
+    /* 翻到第 j 頁：往後翻是把目前這張翻到左邊，往前翻是把目標那張翻回來 */
+    const goto=j=>{j=Math.max(0,Math.min(N-1,j));if(j===i||busy)return;busy=true;
+      if(j>i){const top=ps[i],under=ps[j];under.style.zIndex=1000-i-1;under.style.visibility='visible';
+        ps.forEach((el,k)=>{if(k!==i&&k!==j)el.style.visibility='hidden'});
+        spin(top,0,-180,()=>{i=j;busy=false;layout()})}
+      else{const back=ps[j],now=ps[i];back.style.zIndex=3000;back.style.visibility='visible';
+        ps.forEach((el,k)=>{if(k!==i&&k!==j)el.style.visibility='hidden'});now.style.visibility='visible';
+        spin(back,-180,0,()=>{i=j;busy=false;layout()})}};
+    const go=d=>goto(i+d);
     $('#pprev').onclick=()=>go(-1);$('#pnext').onclick=()=>go(1);
-    r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go,i=marks.findIndex(x=>String(x)===g);if(i>=0)goto(i,Math.abs(i-cur())<4)});
+    r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go,j=marks.findIndex(x=>String(x)===g);if(j>=0)goto(j)});
     s.onkeydown=e=>{if(e.key==='ArrowLeft'){go(-1);e.preventDefault()}if(e.key==='ArrowRight'){go(1);e.preventDefault()}};
+    /* 用手指拖：紙會跟著手指翻；上下滑還是可以捲動長日記 */
+    let drag=null;
+    s.addEventListener('pointerdown',e=>{if(busy||e.button>0)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,mode:null,el:null,t:Date.now()}});
+    s.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(!drag.mode){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;
+        if(Math.abs(dy)>Math.abs(dx)){drag=null;return}
+        if(dx<0&&i<N-1){drag.mode='next';drag.el=ps[i];ps[i+1].style.visibility='visible'}
+        else if(dx>0&&i>0){drag.mode='prev';drag.el=ps[i-1];drag.el.style.zIndex=3000;drag.el.style.visibility='visible'}
+        else{drag=null;return}
+        try{s.setPointerCapture(e.pointerId)}catch{}drag.el.classList.add('turn')}
+      const f=Math.max(0,Math.min(1,Math.abs(dx)/(w()*0.9)));
+      setA(drag.el,drag.mode==='next'?-180*f:-180+180*f);e.preventDefault()});
+    const end=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;if(!d.mode)return;
+      const dx=e.clientX-d.x,f=Math.abs(dx)/(w()*0.9),fast=Math.abs(dx)/(Date.now()-d.t)>0.5,yes=e.type!=='pointercancel'&&(f>0.33||fast&&f>0.08);
+      const now=-180*Math.min(1,f)*(d.mode==='next'?1:-1)+(d.mode==='next'?0:-180);
+      busy=true;
+      if(d.mode==='next')spin(d.el,now,yes?-180:0,()=>{if(yes)i++;busy=false;layout()});
+      else spin(d.el,now,yes?0:-180,()=>{if(yes)i--;busy=false;layout()})};
+    s.addEventListener('pointerup',end);s.addEventListener('pointercancel',end);
     r.scrollIntoView({behavior:'smooth',block:'start'});s.focus({preventScroll:true});
   };
   matchMedia('(prefers-reduced-motion:reduce)').matches?show():setTimeout(show,1000);
