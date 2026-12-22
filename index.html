@@ -1002,17 +1002,31 @@ function showLetter(id,err=''){
   const top=ok?paper('給你的回信',thDate(l.replied||l.due),l.reply,'小樹洞',l.font)+say('你寄出的信')
     :isDue(l)?`<div class="th-get"><b>${l.asked?'回信在 Claude 那邊':'可以收回信了'}</b>
       <a class="btn" href="${MAILBOX}" target="_blank" rel="noopener" data-ask="${esc(id)}">到 Claude 收回信</a>
-      <p role="status">${err?esc(err):'按下去會先幫你複製這封信，再打開 Claude。到那邊貼上，就會開始寫回信。'}</p>
+      <p role="status">${err?esc(err):'打開 Claude 後會自動寫回信。只有第一次，要在那邊長按貼上一次（信已經幫你複製好）。'}</p>
       <button type="button" class="ghost" data-take="${esc(id)}">把回信收進糰糰</button>
       <p>想把回信留在糰糰，在 Claude 按「複製回信」，回來再按這裡。</p>
       <div id="th-paste" hidden><textarea id="th-manual" aria-label="貼上回信" placeholder="長按這裡，貼上回信"></textarea><button type="button" class="btn" data-manual="${esc(id)}">放進信封</button></div></div>`
     :say(`信已經寄到了，${whenText(l.due)} 之後回來收回信`);
   openSheet(`<div class="box">${top}${mine}<div class="acts"><button data-close>關閉</button><button class="danger" data-delletter="${esc(l.id)}">刪除</button></div></div>`);
   $('#sheet').scrollTop=0;
+  const a=$('#sheet a[data-ask]');if(a)sealedLink(l).then(u=>{a.href=u}).catch(()=>{});
 }
-/* 回信在 Claude 上的私人信箱寫：信用剪貼板帶過去（不放在網址裡），那一頁認得第一行的編號 */
+/* 回信在 Claude 上的私人信箱寫。信先加密再放進連結，網址和瀏覽紀錄裡只看得到亂碼。
+   鑰匙只存在這支手機和那個信箱：第一次用剪貼板貼過去一次，之後就不用再貼 */
 const MAILBOX='https://claude.ai/artifact/ReAS4sQ13ToQVcPuujQwNU';
-const carry=l=>`【小樹洞 ${l.id} ${l.sent}】\n${l.text}`;
+const b64=u=>{let t='';for(const b of new Uint8Array(u))t+=String.fromCharCode(b);return btoa(t).replace(/=+$/,'')};
+const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+let treeKey=ls.get('tt.treeKey',null);
+if(!treeKey){treeKey={id:newId(),k:b64(crypto.getRandomValues(new Uint8Array(32)))};ls.set('tt.treeKey',treeKey)}
+const carry=l=>`【小樹洞 ${l.id} ${l.sent} ${treeKey.id} ${treeKey.k}】\n${l.text}`;
+async function sealedLink(l){
+  let d=new TextEncoder().encode(`${l.id} ${l.sent}\n${l.text}`),z=0;
+  if(window.CompressionStream){d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());z=1}
+  const iv=crypto.getRandomValues(new Uint8Array(12)),k=await crypto.subtle.importKey('raw',unb64(treeKey.k),'AES-GCM',false,['encrypt']);
+  const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,d)),all=new Uint8Array(12+c.length);all.set(iv);all.set(c,12);
+  /* 連結的 # 後面只用英數和連字號 */
+  return `${MAILBOX}#r${z}-${treeKey.id}-${b64(all).replace(/[-+/]/g,x=>({'+':'-0','/':'-1'})[x])}`;
+}
 function copyNow(t){   // 要在跳走之前複製完，所以先用同步的方法
   const a=document.createElement('textarea');a.value=t;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.append(a);a.focus({preventScroll:true});a.setSelectionRange(0,t.length);
   let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();
