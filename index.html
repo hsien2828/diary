@@ -257,7 +257,7 @@ p.edf{min-height:7.6em}
 .nb .sym{width:2.8em;height:2.8em;display:block;filter:drop-shadow(0 .03em 0 rgba(0,0,0,.25))}
 .nb .cn{font-size:.65em;letter-spacing:.2em;color:#6e6255}
 .nb .lab:not(.on) .cn{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3)}
-.nb .by{position:absolute;bottom:.7em;font-size:1.1em;background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nb .by{white-space:nowrap;letter-spacing:.12em;font-family:var(--serif);position:absolute;bottom:calc(.77em/var(--s));font-size:calc(1em*var(--s));line-height:calc(1.815/var(--s));background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent}
 .p-grid .fr,.p-grid .strap{background:linear-gradient(90deg,rgba(255,255,255,.4) .08em,transparent 0) 0 0/1.3em 1.3em,linear-gradient(rgba(255,255,255,.4) .08em,transparent 0) 0 0/1.3em 1.3em,linear-gradient(90deg,rgba(0,0,0,.06) .04em,transparent 0) .65em 0/1.3em 1.3em,var(--c)}
 .p-gingham .fr,.p-gingham .strap{background:linear-gradient(90deg,rgba(255,255,255,.38) 50%,transparent 0) 0 0/1.4em 1.4em,linear-gradient(rgba(255,255,255,.38) 50%,transparent 0) 0 0/1.4em 1.4em,var(--c)}
 .p-stripe .fr,.p-stripe .strap{background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 .4em,transparent .4em 1em),var(--c)}
@@ -305,9 +305,12 @@ p.edf{min-height:7.6em}
 .nb.k-leather .lab.on .ln{border-color:var(--bn)}
 .nb.burn .fl,.nb.burn .sym,.nb.burn .by{filter:drop-shadow(0 .035em 0 rgba(255,240,215,.35)) drop-shadow(0 0 .1em var(--hz,transparent))}
 
+/* 下面那行字很小，燙金或刺繡會看不清楚，改成跟上面的小字一樣的顏色 */
+.nb:not(.flat):not(.burn) .by{background:none;color:#fff;filter:none;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.nb.k-leather:not(.flat):not(.burn) .by{color:var(--bn);text-shadow:0 .08em 0 rgba(255,240,215,.22)}
 .nb.f-press .fl,.nb.f-press .sym,.nb.f-press .by{filter:drop-shadow(0 .05em 0 rgba(255,240,215,.5))}
 .k-tie .bc{border-radius:.4em 1.1em 1.1em .4em}
-.k-tie .by{bottom:.3em}
+.k-tie .by{bottom:calc(.33em/var(--s))}
 .k-tie .fr{border-radius:.2em 1.1em 1.1em .2em}
 .k-tie .sp{background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 50%,rgba(0,0,0,.18)),color-mix(in srgb,var(--c) 80%,var(--d));border-radius:.4em 0 0 .4em}
 .k-tie .sp:after{top:1.2em;bottom:1.2em;right:.75em;border-right:.14em dashed color-mix(in srgb,var(--w) 60%,#fff);opacity:.8}
@@ -1177,12 +1180,16 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'
 const SAMPLE=[{id:'s1',cat:'diary',mood:0,weather:0,title:'第一杯熱可可',text:'下班路上經過新開的小店，買了一杯熱可可。\n捧在手心暖暖的，覺得今天也值得被記住。'},{id:'s2',cat:'movie',mood:1,weather:2,title:'下雨天的電影院',subject:'晚安，小鎮',stars:4,text:'窩在最後一排看完，\n片尾曲響起的時候外面的雨也停了。'},{id:'s3',cat:'travel',mood:1,weather:4,title:'海邊的風',place:'花蓮 七星潭',text:'石頭被浪推來推去的聲音好好聽，\n撿了一顆圓圓的小石頭帶回家。'}];
 function sampleList(){const d=new Date();return SAMPLE.map((e,i)=>({...e,date:ymd(new Date(d.getFullYear(),d.getMonth(),3+i*5))}))}
 function hash(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)}
-/* 每種本子各記各的設計（布面記在外層，其他放在 alt），滑來滑去不會互相蓋掉 */
+/* 每種本子各記各的設計（布面記在外層，其他放在 alt），滑來滑去不會互相蓋掉。
+   下面那行字 by 是整本共用的。「全部」的本子上面已經有 MY LITTLE DAYS，下面預設留空 */
 function coverOf(key,kind){
   const h=hash(key),{alt,kind:kept,...o}=covers[key]||{},K=kindOf(kind||kept);
   const c={pat:PATS[h%PATS.length].id,color:COLORS[h%COLORS.length].id,foil:'gold',stamp:key.split(':')[1]?.length===4?'year':'month',sym:'heart',label:true,...o};
-  return{...c,...K.base,...(alt?.[K.id]||{}),kind:K.id};
+  return{...c,...K.base,...(alt?.[K.id]||{}),kind:K.id,by:o.by??(key.startsWith('all:')?'':'my little days')};
 }
+/* 封面最下面那行字，跟上面的小字（.cn）一樣大；太長就縮小，才放得進封面 */
+function byLine(t,size){t=t.trim();if(!t)return'';const w=[...t].reduce((n,ch)=>n+(ch.codePointAt(0)>0x2e7f?1.12:.68),0);
+  return`<span class="by scr" style="--s:${Math.min(size,9/w).toFixed(2)}">${esc(t)}</span>`}
 function lookOf(c){const K=kindOf(c.kind),col=pick(K.colors,c.color),fo=pick(K.foils,c.foil),w=c.kind==='spiral'?pick(RINGS,c.ring).c:c.kind==='tie'?pick(LACES,c.lace).c:'';
   const vars=`--c:${col.c};--d:${col.d}`+(w?`;--w:${w}`:'')+(col.b?`;--b:${col.b};--st:${col.st};--bn:${fo.f||'#d9b565'}${fo.id==='burn'?`;--hz:${col.b}66`:''}`:'');
   return{K,col,fo,vars}}
@@ -1198,7 +1205,7 @@ function notebook(key,n,kind){
   const c=coverOf(key,kind),{fo,vars}=lookOf(c);
   const[ct,p]=key.split(':'),isY=p.length===4,mon=isY?'':MON[Number(p.slice(5))-1],cn=ct==='all'?'MY LITTLE DAYS':CAT[ct].n+(isY?' · 年度':'');
   const f={month:`<span class="fl scr">${isY?'My Year':mon}</span>`,year:`<span class="fl">${p.slice(0,4)}</span>`,both:`<span class="fl scr">${isY?'My Year':mon}</span><span class="fl yr">${p.slice(0,4)}</span>`,sym:`<svg class="sym" viewBox="0 0 24 24" aria-label="${SYMS[c.sym]?.[0]||'愛心'}" style="fill:${fo.f||`url(#f-${fo.id})`}"${fo.emb?' stroke="rgba(255,255,255,.7)" stroke-width=".35" stroke-dasharray=".7 .45"':''}>${(SYMS[c.sym]||SYMS.heart)[1]}</svg>`}[c.stamp]||'';
-  return `<div class="nbw"><div class="nb k-${c.kind} p-${c.pat} f-${fo.id}${fo.emb?' emb':''}${fo.burn?' burn':''}${fo.flat?' flat':''}" style="${vars};--foil:${fo.g}"><div class="bc"></div><div class="ed"><i></i></div><div class="pg1"><span class="scr">${isY?p:mon}</span>${n} 篇日子</div><div class="fr"><div class="lab ${c.label?'on':''}">${f}<span class="cn">${cn}</span><span class="ln"></span></div><span class="by scr">my little days</span>${c.kind==='cloth'?'<div class="strap"><i></i></div>':''}</div><div class="sp"></div>${c.kind==='spiral'?RINGSVG:c.kind==='tie'?laceSvg(c.knot,c.lace):''}</div></div>`;
+  return `<div class="nbw"><div class="nb k-${c.kind} p-${c.pat} f-${fo.id}${fo.emb?' emb':''}${fo.burn?' burn':''}${fo.flat?' flat':''}" style="${vars};--foil:${fo.g}"><div class="bc"></div><div class="ed"><i></i></div><div class="pg1"><span class="scr">${isY?p:mon}</span>${n} 篇日子</div><div class="fr"><div class="lab ${c.label?'on':''}">${f}<span class="cn">${cn}</span><span class="ln"></span></div>${byLine(c.by,c.kind==='leather'&&c.label?.55:.65)}${c.kind==='cloth'?'<div class="strap"><i></i></div>':''}</div><div class="sp"></div>${c.kind==='spiral'?RINGSVG:c.kind==='tie'?laceSvg(c.knot,c.lace):''}</div></div>`;
 }
 function setHTML(el,h){if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
 function drawShelves(){
@@ -1361,6 +1368,7 @@ function designOpts(){
   ${K.extra.map(([k,n,arr])=>`<span class="lbl">${n}</span>${arr[0].c?dots(arr,k):btns(arr,k)}`).join('')}
   <span class="lbl">${K.ts}文字</span>${btns(STAMPS,'stamp')}
   <div id="symRow" class="${c.stamp==='sym'?'':'dim'}"><span class="lbl">${K.ts}圖案（點了就會換成這個圖案）</span>${btns(Object.entries(SYMS).map(([id,v])=>({id,n:v[0]})),'sym')}</div>
+  <label class="lbl" for="dz-by">下面的字（可以留空）</label><input type="text" id="dz-by" maxlength="20" placeholder="例如：我的小日子" autocomplete="off" enterkeyhint="done" value="${esc(c.by)}">
   <span class="lbl">${K.tf}</span>${btns(K.foils,'foil')}
   <span class="lbl">標籤</span><div class="opt"><button type="button" data-label="1" aria-pressed="${!!c.label}">${K.labs[0]}</button><button type="button" data-label="0" aria-pressed="${!c.label}">${K.labs[1]}</button></div>`;
 }
@@ -1385,13 +1393,17 @@ function openDesign(){
 function closeDesign(){$('#dz').hidden=true;$('#dz').innerHTML='';document.documentElement.style.overflow='';drawShelves();drawBook()}
 function saveCovers(){clearTimeout(coverTimer);coverTimer=setTimeout(async()=>{await saveCfg('cfg-covers',covers);coverTimer=null},700)}
 function setKind(id){const key=bookKey();covers={...covers,[key]:{...covers[key],kind:id}};markKind();designOpts();$('#dz .opts').scrollTop=0;saveCovers()}
+function redrawKind(kind){
+  const tmp=document.createElement('div'),on=$('#dz').querySelector(`[data-kind="${kind}"] .nb`);tmp.innerHTML=notebook(bookKey(),bookN(),kind);
+  const nn=tmp.querySelector('.nb');on.className=nn.className;on.setAttribute('style',nn.getAttribute('style'));on.innerHTML=nn.innerHTML}
 function setCover(k,v){
-  const key=bookKey(),z=$('#dz'),o=covers[key]||{},{kind,...c}=coverOf(key);c[k]=v;
-  covers={...covers,[key]:kind==='cloth'?{...o,...c}:{...o,alt:{...o.alt,[kind]:c}}};
-  const tmp=document.createElement('div'),on=z.querySelector(`[data-kind="${kind}"] .nb`);tmp.innerHTML=notebook(key,bookN());
-  const nn=tmp.querySelector('.nb');on.className=nn.className;on.setAttribute('style',nn.getAttribute('style'));on.innerHTML=nn.innerHTML;
+  const key=bookKey(),z=$('#dz'),o=covers[key]||{},{kind,by,...c}=coverOf(key);c[k]=v;
+  covers={...covers,[key]:kind==='cloth'?{...o,...c}:{...o,alt:{...o.alt,[kind]:c}}};redrawKind(kind);
   z.querySelectorAll(`[data-${k}]`).forEach(x=>x.setAttribute('aria-pressed',String(k==='label'?(x.dataset.label==='1')===v:x.dataset[k]===v)));
   $('#symRow').classList.toggle('dim',c.stamp!=='sym');saveCovers()}
+function setBy(v){const key=bookKey();covers={...covers,[key]:{...covers[key],by:v}};KINDS.forEach(k=>redrawKind(k.id));saveCovers()}
+$('#dz').addEventListener('input',e=>{if(e.target.id==='dz-by')setBy(e.target.value)});
+$('#dz').addEventListener('keydown',e=>{if(e.target.id==='dz-by'&&e.key==='Enter'&&!e.isComposing)e.target.blur()});
 function drawBanner(){
   const{months}=periods('all'),b=$('#banner');
   const done=months.find(p=>statusOf(p)==='已裝訂'&&listFor('all:'+p).length&&!seen.includes('all:'+p));
