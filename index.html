@@ -440,6 +440,19 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .dp-grid label{border:1px dashed var(--mute);display:grid;place-content:center;justify-items:center;font-size:14px;color:var(--mute);cursor:pointer}
 .dp-grid label b{font-size:30px;font-weight:400;line-height:1.2}
 .dp-grid input{position:absolute;opacity:0;width:1px;height:1px}
+.dp-grid button[aria-pressed=false] img{opacity:.45}
+.dp-grid button[aria-pressed] i{position:absolute;right:6px;top:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(30,24,20,.35);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.dp-grid button[aria-pressed=true] i{background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.500l4 4 8-9'/%3E%3C/svg%3E") center/contain;background-color:#b5636f}
+.dp-gr{display:flex;align-items:center;gap:8px;margin-top:16px;margin-bottom:8px}
+.dp-gr:first-child{margin-top:0}
+.dp-gr h3{font-size:17px;margin-inline-end:auto}
+.dp-gr small{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:3px}
+.dp-gr button{border:1px solid var(--line);background:var(--card);font-size:13px;padding:0 12px;white-space:nowrap}
+.dp-oth{margin-top:22px;margin-bottom:0;border-top:1px dashed var(--line);padding-top:14px}
+.dp-more{display:block;margin-top:22px;font-size:14px}
+.dp-ok{flex:none;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card);text-align:center}
+.dp-ok .btn{width:min(100%,420px)}
+.dp-many{display:flex;justify-content:center;margin-bottom:16px;font-size:15px}
 .dp-st{min-height:24px;margin:10px auto 0;font-size:14px;color:var(--mute)}
 .dp.dark{background:#171412;color:#fff}
 .dark .dp-top button{background:rgba(255,255,255,.14);border-color:transparent}
@@ -1279,8 +1292,8 @@ document.addEventListener('click',ev=>{const a=ev.target.closest?.('a[data-ask]'
 $('#f-date').value=today();
 /* ---------- 照片 dump ---------- */
 /* 一週是星期一到星期日，用星期一的日期當編號；星期日在哪個月，那一週就算哪個月 */
-const DUMP_MAX=20;
-let dumpSeen=ls.get('tt.dumpSeen',{}),DP=null,dpBusy=false;
+const DUMP_MAX=20,PICK_MAX=100;
+let dumpSeen=ls.get('tt.dumpSeen',{}),DP=null;
 const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
 const mondayOf=s=>addDays(s,-((parse(s).getDay()+6)%7));
 const weekMonth=w=>addDays(w,6).slice(0,7);
@@ -1305,7 +1318,7 @@ function drawDumps(){
   const m=dumpMonth,t=today(),ws=[],n=monthPics(m).length;
   for(let w=mondayOf(m+'-01');weekMonth(w)<=m;w=addDays(w,7))if(weekMonth(w)===m&&w<=t)ws.push(w);
   $('#dptitle').textContent=`${Number(m.slice(5))} 月 dump`;$('#dpnext').disabled=m>=newestMonth();
-  $('#dumps').innerHTML=`<p class="dp-tip">${n?`${m.slice(0,4)} · 留下了 ${n} 張照片`:'每週挑幾張喜歡的照片，月底就會變成這個月的 dump'}</p>${n?`<div class="dp-acts"><button type="button" class="btn" data-dp="play" data-id="${m}">▶ 播放</button><button type="button" class="ghost" data-dp="month" data-id="${m}">看拼貼</button></div>`:''}<div class="dp-weeks">${ws.reverse().map(w=>{const p=dumpPics(w);
+  $('#dumps').innerHTML=`<p class="dp-tip">${n?`${m.slice(0,4)} · 留下了 ${n} 張照片`:'每週挑幾張喜歡的照片，月底就會變成這個月的 dump'}</p>${n?`<div class="dp-acts"><button type="button" class="btn" data-dp="play" data-id="${m}">▶ 播放</button><button type="button" class="ghost" data-dp="month" data-id="${m}">看拼貼</button></div>`:''}<label class="pick dp-many"><input type="file" id="dp-many" accept="image/*" multiple>一次選很多張，自動分到每一週</label><div class="dp-weeks">${ws.reverse().map(w=>{const p=dumpPics(w);
     return `<button type="button" data-dp="week" data-id="${w}" aria-label="${weekName(w)} 的照片，${p.length} 張">${p.length?`<span class="has"><img src="${esc(photoUrl(p[0].photo))}" alt=""><em>${p.length} 張</em></span>`:'<span>＋</span>'}${w===mondayOf(t)?'這週 · ':''}${weekName(w)}</button>`}).join('')}</div>`;
 }
 const cmts=(p,del)=>(p.notes||[]).map((n,i)=>`<div style="--n:${i}">${mainIcon()}<p><span>${esc(n)}</span>${del?`<button type="button" data-dp="delnote" data-id="${i}" aria-label="刪掉這則留言">✕</button>`:''}</p></div>`).join('');
@@ -1320,8 +1333,9 @@ function drawDp(){
   if(s.mode==='week'){
     const ps=dumpPics(s.week);
     z.innerHTML=`<div class="dp-top"><div><h2>這一週的 dump</h2><small>${weekName(s.week)}</small></div>${ps.length?'<button type="button" data-dp="playweek">▶ 播放</button>':''}<button type="button" data-dp="back">完成</button></div>
-    <div class="dp-sc"><p class="dp-tip">${ps.length?'點照片可以加超嗨留言、換順序或拿掉':'從相簿挑幾張這週喜歡的照片，可以一次選很多張'}</p><div class="dp-grid">${ps.map(p=>`<button type="button" data-dp="photo" data-id="${esc(p.id)}" aria-label="編輯這張照片"><img src="${esc(photoUrl(p.photo))}" alt="">${p.notes?.length?`<em>${esc(p.notes[0])}</em>`:''}</button>`).join('')}${ps.length<DUMP_MAX?`<label><input type="file" id="dp-file" accept="image/*" multiple${dpBusy?' disabled':''}><b>＋</b>挑照片</label>`:''}</div><p class="dp-st" id="dp-st" role="status">${esc(s.msg||'')}</p></div>`;
-  }else if(s.mode==='photo'){
+    <div class="dp-sc"><p class="dp-tip">${ps.length?'點照片可以加超嗨留言、換順序或拿掉':'從相簿一次多選一些也沒關係，糰糰會看拍照日期，只留這一週的給你挑'}</p><div class="dp-grid">${ps.map(p=>`<button type="button" data-dp="photo" data-id="${esc(p.id)}" aria-label="編輯這張照片"><img src="${esc(photoUrl(p.photo))}" alt="">${p.notes?.length?`<em>${esc(p.notes[0])}</em>`:''}</button>`).join('')}${ps.length<DUMP_MAX?`<label><input type="file" id="dp-file" accept="image/*" multiple><b>＋</b>挑照片</label>`:''}</div><p class="dp-st" id="dp-st" role="status">${esc(s.msg||'')}</p></div>`;
+  }else if(s.mode==='sort'){z.innerHTML=sortView(s)}
+  else if(s.mode==='photo'){
     const ps=dumpPics(s.week),i=ps.findIndex(p=>p.id===s.id),p=ps[i];if(!p)return dpBack();
     z.innerHTML=`<div class="dp-top"><div><small style="color:inherit">${i+1} / ${ps.length}</small></div><button type="button" data-dp="back">完成</button></div>
     <div class="dp-ph"><img src="${esc(photoUrl(p.photo))}" alt=""><div class="dp-cm">${cmts(p,true)}</div></div>
@@ -1376,23 +1390,75 @@ function playMonth(m,id,back){
   const list=monthPics(m);if(!list.length)return;
   openDp({mode:'story',title:`${Number(m.slice(5))} 月 dump`,list,i:Math.max(0,list.findIndex(p=>p.id===id)),back});
 }
-async function addDumpPhotos(w,files){
-  if(dpBusy)return;
-  const room=DUMP_MAX-(dumpOf(w)?.photos.length||0),fs=files.slice(0,room);let bad=0;
-  const say=t=>{if(DP?.mode==='week'&&DP.week===w){DP.msg=t;drawDp()}};
-  dpBusy=true;
-  try{for(let i=0;i<fs.length;i++){
-    say(`放進來… ${i+1} / ${fs.length}`);let lid=null;
+/* 網頁不能要求 iPhone 相簿只列出某幾天，所以選完以後讀每張的拍攝時間，由糰糰照週分好。
+   讀得到就回傳 'YYYY-MM-DD HH:MM:SS'，讀不到回傳空字串 */
+function exifTime(buf){
+  const v=new DataView(buf),n=v.byteLength,txt=new TextDecoder('latin1').decode(buf);
+  const tiff=o=>{try{
+    const le=v.getUint16(o)===0x4949,u2=x=>v.getUint16(o+x,le),u4=x=>v.getUint32(o+x,le);if(u2(2)!==42)return'';
+    const dir=at=>{const t={};for(let k=0,c=u2(at);k<c;k++){const e=at+2+k*12;t[u2(e)]=u4(e+8)}return t};
+    const a=dir(u4(4)),b=a[0x8769]?dir(a[0x8769]):{};
+    for(const x of[b[0x9003],b[0x9004],a[0x132]]){if(!x)continue;const m=txt.substr(o+x,19).match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)$/);if(m&&m[1]>'1970')return`${m[1]}-${m[2]}-${m[3]} ${m[4]}`}
+  }catch{}return''};
+  for(const re=/Exif\0\0(?=II\*\0|MM\0\*)|eXIf(?=II\*\0|MM\0\*)/g;;){const m=re.exec(txt);if(!m)break;const t=tiff(m.index+m[0].length);if(t)return t}
+  const x=txt.match(/(?:exif:DateTimeOriginal|photoshop:DateCreated|xmp:CreateDate)[^0-9]{1,4}(\d{4}-\d\d-\d\d)(?:T(\d\d:\d\d:\d\d))?/);
+  return x?`${x[1]} ${x[2]||'12:00:00'}`:'';
+}
+async function takenAt(f){
+  try{let t=exifTime(await f.slice(0,1<<20).arrayBuffer());if(!t&&f.size>1<<20&&/png|hei[cf]/i.test(f.type+f.name))t=exifTime(await f.arrayBuffer());if(t)return t}catch{}
+  /* 檔案時間常常只是「剛剛選照片的時間」，明顯比較早才採用 */
+  if(Date.now()-f.lastModified>864e5){const d=new Date(f.lastModified);return`${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+  return'';
+}
+const roomOf=w=>DUMP_MAX-(dumpOf(w)?.photos.length||0);
+/* 選好的照片先縮小、分週，給人勾選，按下「放進去」才存。week 是從哪一週點進來的；從 Dump 分頁直接選就沒有 */
+async function sortPhotos(week,files){
+  const s={mode:'sort',week,items:[],load:'',bad:0,dup:0,over:Math.max(0,files.length-PICK_MAX),back:week?{mode:'week',week}:null},fs=files.slice(0,PICK_MAX);
+  s.load=`整理照片… 1 / ${fs.length}`;openDp(s);
+  for(let i=0;i<fs.length;i++){
+    const f=fs[i];s.load=`整理照片… ${i+1} / ${fs.length}`;const st=$('#dp-load');if(st)st.textContent=s.load;
     try{
-      const b=await shrink(fs[i],1440,false),im=new Image(),u=URL.createObjectURL(b);im.src=u;
-      try{await im.decode()}finally{URL.revokeObjectURL(u)}
-      lid=await KV.putImg(b);
-      const p={id:newId(),photo:{lid},w:im.naturalWidth,h:im.naturalHeight,notes:[]};
-      if(!await editDump(w,x=>x.concat(p)))throw 0;
+      const d=await takenAt(f),wk=d?mondayOf(d.slice(0,10)):'',home=wk||week||mondayOf(today());
+      if(d&&dumpOf(home)?.photos.some(p=>p.d===d&&p.n===f.name)){s.dup++;continue}
+      const b=await shrink(f,1440,false),t=await shrink(b,360,false),im=new Image(),u=URL.createObjectURL(t);im.src=u;await im.decode();
+      if(DP!==s){URL.revokeObjectURL(u);return}
+      s.items.push({b,u,d,n:f.name,wk,to:home,w:im.naturalWidth,h:im.naturalHeight,on:false});
+    }catch{s.bad++}
+    if(DP!==s)return;
+  }
+  s.items.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  for(const x of s.items)if((!week||x.to===week)&&picked(s,x.to)<roomOf(x.to))x.on=true;
+  s.load='';drawDp();
+}
+const picked=(s,w)=>s.items.filter(x=>x.on&&x.to===w).length;
+const endSort=s=>s.items.forEach(x=>URL.revokeObjectURL(x.u));
+function sortView(s){
+  const top=`<div class="dp-top"><div><h2>${s.week?'挑這一週的照片':'照週分好了'}</h2><small>${s.week?weekName(s.week):'每張會放進拍照的那一週'}</small></div><button type="button" data-dp="back">取消</button></div>`;
+  if(s.load)return top+`<div class="dp-sc"><p class="dp-tip" id="dp-load" role="status">${s.load}</p></div>`;
+  const now=s.week||mondayOf(today()),by={};
+  s.items.forEach((x,i)=>(by[x.wk&&x.wk!==x.to?x.to:x.wk||'?']??=[]).push(i));if(s.week)by[s.week]??=[];
+  const keys=Object.keys(by).sort((a,b)=>(b===s.week)-(a===s.week)||(a==='?')-(b==='?')||(a<b?1:-1));
+  const oth=s.week?keys.filter(k=>k!==s.week&&k!=='?'):[],n=s.items.filter(x=>x.on).length;
+  const sec=k=>{const other=s.week&&k!==s.week&&k!=='?',all=by[k].every(i=>s.items[i].on);
+    return `<div class="dp-gr"><h3>${k==='?'?'看不出日期':weekName(k)}<small>${k==='?'?(s.week?'會放進這一週':`會放進這週 ${weekName(now)}`):other?'會放進那一週':`${by[k].length} 張`}</small></h3>${other?`<button type="button" data-dp="here" data-id="${k}">改放這一週</button>`:''}${by[k].length?`<button type="button" data-dp="all" data-id="${k}">${all?'全部不選':'全選'}</button>`:''}</div>
+    ${by[k].length?`<div class="dp-grid">${by[k].map(i=>{const x=s.items[i];return `<button type="button" data-dp="tick" data-id="${i}" aria-pressed="${x.on}" aria-label="${x.d?md(x.d.slice(0,10)):'沒有日期'}的照片"><img src="${x.u}" alt="">${x.d?`<em>${md(x.d.slice(0,10))}</em>`:''}<i></i></button>`}).join('')}</div>`:'<p class="dp-tip">剛剛選的照片裡，沒有這一週拍的</p>'}`};
+  const notes=[s.msg,s.dup&&`${s.dup} 張之前放過了，沒有重複放`,s.bad&&`${s.bad} 張讀不出來`,s.over&&`一次最多選 ${PICK_MAX} 張，後面 ${s.over} 張沒有放進來`].filter(Boolean).join('；');
+  return top+`<div class="dp-sc">${notes?`<p class="dp-tip" role="status">${notes}</p>`:''}${keys.filter(k=>!oth.includes(k)).map(sec).join('')}${oth.length?s.more?`<p class="dp-tip dp-oth">其他時間拍的，想放再勾</p>${oth.map(sec).join('')}`:`<button type="button" class="ghost dp-more" data-dp="more">還有 ${oth.reduce((a,k)=>a+by[k].length,0)} 張是其他時間拍的，看一下</button>`:''}</div><div class="dp-ok"><button type="button" class="btn" data-dp="putin"${n&&!s.busy?'':' disabled'}>${s.busy?'放進去…':n?`放進去（${n} 張）`:'先勾幾張照片'}</button></div>`;
+}
+async function putIn(){
+  const s=DP;if(s?.mode!=='sort'||s.busy)return;s.busy=true;s.msg='';drawDp();
+  let ok=0,bad=0,away=0;
+  for(const x of s.items.filter(x=>x.on)){let lid=null;
+    try{lid=await KV.putImg(x.b);
+      if(!await editDump(x.to,ps=>ps.concat({id:newId(),photo:{lid},w:x.w,h:x.h,d:x.d,n:x.n,notes:[]})))throw 0;
+      x.done=true;ok++;if(s.week&&x.to!==s.week)away++;
     }catch{bad++;if(lid)KV.delImg(lid)}
-  }}finally{dpBusy=false}
-  say(bad?`有 ${bad} 張沒有放成功，再選一次試試`:files.length>room?`一週最多放 ${DUMP_MAX} 張，先放了前面 ${fs.length} 張`:'');
-  drawDumps();
+  }
+  s.busy=false;s.items=s.items.filter(x=>x.done?(URL.revokeObjectURL(x.u),false):true);
+  if(bad){s.msg=`有 ${bad} 張沒有存成功，再按一次試試`;if(DP===s)drawDp();return}
+  endSort(s);drawDumps();if(DP!==s)return;
+  if(s.week)openDp({mode:'week',week:s.week,msg:away?`另外 ${away} 張放到它們自己的那一週了`:''});
+  else closeDp()
 }
 async function editPhoto(fn){
   const{week,id}=DP,ok=await editDump(week,ps=>ps.map(p=>p.id===id?fn(p):p));
@@ -1408,7 +1474,13 @@ const DPA={
   from:id=>playMonth(DP.month,id,DP),
   playweek:()=>openDp({mode:'story',title:'這一週的 dump',list:dumpPics(DP.week).map(p=>({...p,week:DP.week})),i:0,back:DP}),
   photo:id=>openDp({mode:'photo',week:DP.week,id,back:{mode:'week',week:DP.week}}),
-  back:async()=>{if(DP.mode!=='photo'||await addNote())dpBack()},
+  tick:i=>{const s=DP,x=s.items[i];s.msg='';if(!x.on&&picked(s,x.to)>=roomOf(x.to))s.msg=`${weekName(x.to)} 滿了，一週最多 ${DUMP_MAX} 張`;else x.on=!x.on;drawDp()},
+  all:k=>{const s=DP,xs=s.items.filter(x=>k==='?'?!x.wk&&x.to===(s.week||mondayOf(today())):x.to===k&&x.wk),off=xs.every(x=>x.on);s.msg='';
+    for(const x of xs){if(off)x.on=false;else if(!x.on){if(picked(s,x.to)<roomOf(x.to))x.on=true;else s.msg=`${weekName(x.to)} 滿了，一週最多 ${DUMP_MAX} 張`}}drawDp()},
+  here:k=>{const s=DP;s.msg='';for(const x of s.items)if(x.wk&&x.to===k){x.to=s.week;x.on=picked(s,s.week)-(x.on?1:0)<roomOf(s.week)}drawDp()},
+  putin:()=>putIn(),
+  more(){DP.more=true;drawDp()},
+  back:async()=>{if(DP.mode==='sort'){if(DP.busy)return;endSort(DP)}if(DP.mode!=='photo'||await addNote())dpBack()},
   delnote:i=>editPhoto(p=>({...p,notes:p.notes.filter((_,k)=>k!==Number(i))})),
   async move(d){const{week,id}=DP;await editDump(week,ps=>{const a=[...ps],i=a.findIndex(p=>p.id===id),j=i+Number(d);if(i<0||!a[j])return a;[a[i],a[j]]=[a[j],a[i]];return a});if(DP?.mode==='photo')drawDp()},
   async delphoto(_,t){
@@ -1429,7 +1501,7 @@ async function addNote(){
 }
 document.addEventListener('click',e=>{const t=e.target.closest?.('[data-dp]');if(t)DPA[t.dataset.dp](t.dataset.id,t)});
 document.addEventListener('submit',e=>{if(e.target.id==='dp-form'){e.preventDefault();addNote().then(()=>$('#dp-note')?.focus())}});
-document.addEventListener('change',e=>{if(e.target.id==='dp-file'&&e.target.files.length)addDumpPhotos(DP.week,[...e.target.files])});
+document.addEventListener('change',e=>{if(e.target.matches('#dp-file,#dp-many')&&e.target.files.length){const f=[...e.target.files];e.target.value='';sortPhotos(e.target.id==='dp-file'?DP.week:null,f)}});
 {const z=$('#dp');let d=null;
   z.addEventListener('input',e=>{if(e.target.id==='dp-line'){if(!e.target.innerText.trim()&&!e.isComposing)e.target.innerHTML='';saveLine(e.target)}});
   z.addEventListener('keydown',e=>{if(e.target.id==='dp-line'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.target.blur()}});
