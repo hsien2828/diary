@@ -257,7 +257,7 @@ p.edf{min-height:7.6em}
 .nb .sym{width:2.8em;height:2.8em;display:block;filter:drop-shadow(0 .03em 0 rgba(0,0,0,.25))}
 .nb .cn{font-size:.65em;letter-spacing:.2em;color:#6e6255}
 .nb .lab:not(.on) .cn{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3)}
-.nb .by{white-space:nowrap;font-family:var(--serif);position:absolute;bottom:calc(.77em/var(--s));font-size:calc(1em*var(--s));line-height:calc(1.815/var(--s));background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nb .by{white-space:nowrap;letter-spacing:.12em;font-family:var(--serif);position:absolute;bottom:calc(.77em/var(--s));font-size:calc(1em*var(--s));line-height:calc(1.815/var(--s));background:var(--foil);-webkit-background-clip:text;background-clip:text;color:transparent}
 .p-grid .fr,.p-grid .strap{background:linear-gradient(90deg,rgba(255,255,255,.4) .08em,transparent 0) 0 0/1.3em 1.3em,linear-gradient(rgba(255,255,255,.4) .08em,transparent 0) 0 0/1.3em 1.3em,linear-gradient(90deg,rgba(0,0,0,.06) .04em,transparent 0) .65em 0/1.3em 1.3em,var(--c)}
 .p-gingham .fr,.p-gingham .strap{background:linear-gradient(90deg,rgba(255,255,255,.38) 50%,transparent 0) 0 0/1.4em 1.4em,linear-gradient(rgba(255,255,255,.38) 50%,transparent 0) 0 0/1.4em 1.4em,var(--c)}
 .p-stripe .fr,.p-stripe .strap{background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 .4em,transparent .4em 1em),var(--c)}
@@ -305,6 +305,9 @@ p.edf{min-height:7.6em}
 .nb.k-leather .lab.on .ln{border-color:var(--bn)}
 .nb.burn .fl,.nb.burn .sym,.nb.burn .by{filter:drop-shadow(0 .035em 0 rgba(255,240,215,.35)) drop-shadow(0 0 .1em var(--hz,transparent))}
 
+/* 下面那行字很小，燙金或刺繡會看不清楚，改成跟上面的小字一樣的顏色 */
+.nb:not(.flat):not(.burn) .by{background:none;color:#fff;filter:none;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.nb.k-leather:not(.flat):not(.burn) .by{color:var(--bn);text-shadow:0 .08em 0 rgba(255,240,215,.22)}
 .nb.f-press .fl,.nb.f-press .sym,.nb.f-press .by{filter:drop-shadow(0 .05em 0 rgba(255,240,215,.5))}
 .k-tie .bc{border-radius:.4em 1.1em 1.1em .4em}
 .k-tie .by{bottom:calc(.33em/var(--s))}
@@ -1184,9 +1187,9 @@ function coverOf(key,kind){
   const c={pat:PATS[h%PATS.length].id,color:COLORS[h%COLORS.length].id,foil:'gold',stamp:key.split(':')[1]?.length===4?'year':'month',sym:'heart',label:true,...o};
   return{...c,...K.base,...(alt?.[K.id]||{}),kind:K.id,by:o.by??(key.startsWith('all:')?'':'my little days')};
 }
-/* 封面最下面那行字，太長就縮小，才放得進封面 */
-function byLine(t){t=t.trim();if(!t)return'';const w=[...t].reduce((n,ch)=>n+(ch.codePointAt(0)>0x2e7f?1:.56),0);
-  return`<span class="by scr" style="--s:${Math.min(1.1,9/w).toFixed(2)}">${esc(t)}</span>`}
+/* 封面最下面那行字，跟上面的小字（.cn）一樣大；太長就縮小，才放得進封面 */
+function byLine(t,size){t=t.trim();if(!t)return'';const w=[...t].reduce((n,ch)=>n+(ch.codePointAt(0)>0x2e7f?1.12:.68),0);
+  return`<span class="by scr" style="--s:${Math.min(size,9/w).toFixed(2)}">${esc(t)}</span>`}
 function lookOf(c){const K=kindOf(c.kind),col=pick(K.colors,c.color),fo=pick(K.foils,c.foil),w=c.kind==='spiral'?pick(RINGS,c.ring).c:c.kind==='tie'?pick(LACES,c.lace).c:'';
   const vars=`--c:${col.c};--d:${col.d}`+(w?`;--w:${w}`:'')+(col.b?`;--b:${col.b};--st:${col.st};--bn:${fo.f||'#d9b565'}${fo.id==='burn'?`;--hz:${col.b}66`:''}`:'');
   return{K,col,fo,vars}}
@@ -1202,7 +1205,7 @@ function notebook(key,n,kind){
   const c=coverOf(key,kind),{fo,vars}=lookOf(c);
   const[ct,p]=key.split(':'),isY=p.length===4,mon=isY?'':MON[Number(p.slice(5))-1],cn=ct==='all'?'MY LITTLE DAYS':CAT[ct].n+(isY?' · 年度':'');
   const f={month:`<span class="fl scr">${isY?'My Year':mon}</span>`,year:`<span class="fl">${p.slice(0,4)}</span>`,both:`<span class="fl scr">${isY?'My Year':mon}</span><span class="fl yr">${p.slice(0,4)}</span>`,sym:`<svg class="sym" viewBox="0 0 24 24" aria-label="${SYMS[c.sym]?.[0]||'愛心'}" style="fill:${fo.f||`url(#f-${fo.id})`}"${fo.emb?' stroke="rgba(255,255,255,.7)" stroke-width=".35" stroke-dasharray=".7 .45"':''}>${(SYMS[c.sym]||SYMS.heart)[1]}</svg>`}[c.stamp]||'';
-  return `<div class="nbw"><div class="nb k-${c.kind} p-${c.pat} f-${fo.id}${fo.emb?' emb':''}${fo.burn?' burn':''}${fo.flat?' flat':''}" style="${vars};--foil:${fo.g}"><div class="bc"></div><div class="ed"><i></i></div><div class="pg1"><span class="scr">${isY?p:mon}</span>${n} 篇日子</div><div class="fr"><div class="lab ${c.label?'on':''}">${f}<span class="cn">${cn}</span><span class="ln"></span></div>${byLine(c.by)}${c.kind==='cloth'?'<div class="strap"><i></i></div>':''}</div><div class="sp"></div>${c.kind==='spiral'?RINGSVG:c.kind==='tie'?laceSvg(c.knot,c.lace):''}</div></div>`;
+  return `<div class="nbw"><div class="nb k-${c.kind} p-${c.pat} f-${fo.id}${fo.emb?' emb':''}${fo.burn?' burn':''}${fo.flat?' flat':''}" style="${vars};--foil:${fo.g}"><div class="bc"></div><div class="ed"><i></i></div><div class="pg1"><span class="scr">${isY?p:mon}</span>${n} 篇日子</div><div class="fr"><div class="lab ${c.label?'on':''}">${f}<span class="cn">${cn}</span><span class="ln"></span></div>${byLine(c.by,c.kind==='leather'&&c.label?.55:.65)}${c.kind==='cloth'?'<div class="strap"><i></i></div>':''}</div><div class="sp"></div>${c.kind==='spiral'?RINGSVG:c.kind==='tie'?laceSvg(c.knot,c.lace):''}</div></div>`;
 }
 function setHTML(el,h){if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
 function drawShelves(){
