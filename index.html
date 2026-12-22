@@ -12,11 +12,13 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" id="touchIcon" href="apple-touch-icon.png">
+<link rel="apple-touch-startup-image" href="launch-light.png" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
+<link rel="apple-touch-startup-image" href="launch-dark.png" media="(prefers-color-scheme:dark) and (device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Iansui&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Iansui&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;600&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#1c1a18);--card:light-dark(#fffdf8,#28251f);--ink:light-dark(#3b332c,#f1ebe1);--mute:light-dark(#8c8073,#b3a898);--acc:light-dark(#b5636f,#e3a0a9);--acc2:light-dark(#f1e2dc,#3d2f2c);--line:light-dark(#e6dccd,#3a352d);--gold:#b08d57;--en:"Source Serif 4",Georgia;--serif:var(--en),"HY Myeongjo","HYMyeongJo","Noto Serif TC","Songti TC",serif;--scr:"Source Serif 4",Georgia,serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -402,10 +404,84 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .sheet .say{color:#fff;font-size:15px;text-align:center}
 .th-ani .care{font-size:15px;background:#fffaf0;color:#3b332c!important;border-radius:14px;padding:10px 14px;text-align:start;text-shadow:none!important}
 .th-ani .msg .care a{color:inherit;font-weight:600}
+/* ---------- 開啟動畫 ---------- */
+/* 只放「糰日記」和「my little days」幾個字的小字型，第一格畫面就有正確的字 */
+@font-face{font-family:"splash-zh";font-weight:600;src:url(data:font/woff2;base64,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) format("woff2")}
+@font-face{font-family:"splash-en";font-style:italic;src:url(data:font/woff2;base64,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) format("woff2")}
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;transition:opacity .38s ease}
+#splash.sp-out{opacity:0;pointer-events:none}
+#splash .sp{position:relative;width:240px;height:240px;transition:transform .38s ease}
+#splash.sp-out .sp{transform:scale(1.05)}
+#splash svg{display:block;position:absolute;overflow:visible}
+#splash .sp-pal{position:absolute;left:55px;top:-25px;width:130px;height:130px;visibility:hidden}
+#splash.sp-go .sp-pal{visibility:visible;animation:sp-pop .75s cubic-bezier(.3,1.5,.5,1) .12s backwards}
+#splash .sp-pal svg{inset:0;width:100%;height:100%}
+#splash .sp-pal img{position:absolute;left:11px;top:-14px;width:108px;height:108px;border-radius:50%;object-fit:cover;border:4px solid #fffdf8;box-shadow:0 2px 8px #3b332c33}
+#splash .sp-book{left:40px;top:60px;width:160px;height:180px;transform-origin:50% 100%}
+#splash.sp-go .sp-book{animation:sp-squash .5s ease-out .2s backwards}
+#splash .sp-paw{visibility:hidden}
+#splash.sp-go .sp-paw{visibility:visible;animation:sp-paw .3s cubic-bezier(.3,1.6,.5,1) .5s backwards}
+#splash.sp-pic .sp-paw{display:none}
+#splash .sp-eyes{transform-box:fill-box;transform-origin:50% 50%}
+#splash.sp-go .sp-eyes{animation:sp-blink 2.4s linear 1s infinite}
+#splash .sp-ear{transform-box:fill-box;transform-origin:80% 5%}
+#splash .sp-ear.r{transform-origin:20% 5%}
+#splash.sp-go .sp-ear{animation:sp-ear .8s ease-out .3s backwards}
+#splash.sp-go .sp-ear.r{animation-name:sp-ear-r}
+#splash .sp-name{position:absolute;left:-40px;right:-40px;top:258px;text-align:center;opacity:0}
+#splash.sp-go .sp-name{opacity:1;animation:sp-rise .6s ease-out .55s backwards}
+#splash .sp-name b{display:block;font:600 27px/1.3 "splash-zh","Songti TC",serif;letter-spacing:.14em;text-indent:.14em}
+#splash .sp-name i{display:block;font:italic 400 16px/1.5 "splash-en",Georgia,serif;color:var(--gold)}
+@keyframes sp-pop{from{transform:translateY(112px)}}
+@keyframes sp-squash{0%{transform:none}35%{transform:scale(1.03,.965)}70%{transform:scale(.99,1.012)}}
+@keyframes sp-paw{from{transform:translateY(12px);opacity:0}}
+@keyframes sp-blink{0%,8%,100%{transform:none}4%{transform:scaleY(.08)}}
+@keyframes sp-ear{0%{transform:rotate(26deg)}55%{transform:rotate(-9deg)}}
+@keyframes sp-ear-r{0%{transform:rotate(-26deg)}55%{transform:rotate(9deg)}}
+@keyframes sp-rise{from{opacity:0;transform:translateY(10px)}}
+/* 換新版重新載入時，接著上一個畫面，不再從頭演一次 */
+#splash.sp-still *{animation:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp">
+<div class="sp-pal"><svg viewBox="0 0 100 100"><g fill="#fff" stroke="#6b6470" stroke-width="1.5"><path class="sp-ear" d="M27 31c-14 0-19 17-14 27 4 7 12 3 14-6z"/><path class="sp-ear r" d="M73 31c14 0 19 17 14 27-4 7-12 3-14-6z"/><path d="M50 23c17 0 29 11 29 27s-12 25-29 25-29-9-29-25 12-27 29-27z"/></g><g fill="#ff9db0" opacity=".55"><ellipse cx="30" cy="60" rx="6" ry="3.4"/><ellipse cx="70" cy="60" rx="6" ry="3.4"/></g><g class="sp-eyes"><g fill="#26232c"><ellipse cx="40" cy="50" rx="6" ry="7"/><ellipse cx="60" cy="50" rx="6" ry="7"/></g><g fill="#fff"><circle cx="42.1" cy="47.4" r="2.5"/><circle cx="38" cy="52.8" r="1.1"/><circle cx="62.1" cy="47.4" r="2.5"/><circle cx="58" cy="52.8" r="1.1"/></g></g><ellipse cx="50" cy="58.3" rx="2.2" ry="1.5" fill="#26232c"/><path d="M45 61.5q2.5 3 5 0q2.5 3 5 0" stroke="#3a3336" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+<svg class="sp-book" viewBox="0 0 160 180"><defs><pattern id="sp-g" width="16" height="16" patternUnits="userSpaceOnUse"><path fill="#f3e3dc" d="M0 0h16v16H0z"/><path fill="#8e3b46" fill-opacity=".52" d="M0 0h8v16H0z"/><path fill="#8e3b46" fill-opacity=".52" d="M0 0h16v8H0z"/></pattern></defs>
+<path d="M34 170h13v19l-6.5-5-6.5 5z" fill="#d98a4a"/><rect x="4" y="3" width="154" height="174" rx="8" fill="#4a1f27"/><rect x="8" y="8" width="145" height="164" rx="4" fill="#fbf4e6"/><path d="M149 11v158M151.5 12v156" stroke="#d9cbb3" stroke-width=".8"/><rect x="2" y="1" width="146" height="171" rx="7" fill="url(#sp-g)"/><path d="M16 1v171" stroke="#4a1f27" stroke-opacity=".28" stroke-width="2"/><rect x="2" y="1" width="146" height="171" rx="7" fill="none" stroke="#5d252f" stroke-opacity=".5"/>
+<ellipse cx="80" cy="74" rx="37" ry="23" fill="#fffaf0" stroke="#b08d57" stroke-width="1.4"/><ellipse cx="80" cy="74" rx="33" ry="19.5" fill="none" stroke="#b08d57" stroke-width=".7"/><path d="M80 84s-9.5-5.7-9.5-11.400a5 5 0 0 1 9.5-2.2 5 5 0 0 1 9.5 2.200C89.5 78.3 80 84 80 84z" fill="#b5636f"/>
+<path d="M158 88h-30a11 11 0 0 0 0 22h30z" fill="#a9525e" stroke="#5d252f" stroke-opacity=".5"/><circle cx="130" cy="99" r="6" fill="#fffaf0" stroke="#d9cbb3"/><circle cx="128.3" cy="97.2" r="1.8" fill="#fff"/>
+<g class="sp-paw" fill="#fff" stroke="#6b6470" stroke-width="1.9"><ellipse cx="50" cy="4" rx="12" ry="9"/><ellipse cx="110" cy="4" rx="12" ry="9"/><path d="M46.5 6v4M53.5 6v4M106.5 6v4M113.5 6v4" stroke-width="1.5" stroke-linecap="round"/></g></svg>
+<div class="sp-name"><b>糰糰日記</b><i>my little days</i></div>
+</div></div>
+<script>
+/* 開啟動畫：最少演完一次，等日記和字型都準備好才淡出；不管發生什麼事，最多 6 秒一定會消失。
+   主圖示另外存一份小圖在 splash.icon，這樣不用等資料庫就能先畫出來（換圖示時由 setSplashIcon 更新） */
+window.Splash=(()=>{
+  const el=document.getElementById('splash'),t0=performance.now();
+  let on=true,started=0,app=false,fonts=false,min=1900;
+  const get=(s,k)=>{try{return s.getItem(k)}catch{return null}},put=(s,k,v)=>{try{s.setItem(k,v)}catch{}};
+  const leave=()=>{if(!on)return;on=false;el.classList.add('sp-out');setTimeout(()=>el.remove(),420)};
+  const check=()=>{if(!on||!app||!started)return;
+    const now=performance.now(),wait=started+min-now;
+    if(wait>0)return void setTimeout(check,wait+5);
+    if(fonts||now-t0>3000)leave();else setTimeout(check,3005-(now-t0))};
+  const go=src=>{if(started)return;
+    if(src){const i=new Image();i.src=src;i.alt='';el.querySelector('.sp-pal').replaceChildren(i);el.classList.add('sp-pic')}
+    el.classList.add('sp-go');started=performance.now();check()};
+  if(get(sessionStorage,'splash.still')==='1'){put(sessionStorage,'splash.still','done');el.classList.add('sp-still');min=500}
+  const saved=get(localStorage,'splash.icon');if(saved!==null)go(saved);
+  el.addEventListener('click',()=>{min=0;fonts=true;check()});
+  addEventListener('load',()=>document.fonts.ready.then(()=>{fonts=true;check()}));
+  setTimeout(leave,6000);
+  /* 背景抓到新版時，如果開啟動畫還在，就趁現在換過去；已經進到日記裡就等下次打開 */
+  navigator.serviceWorker?.addEventListener('message',e=>{
+    if(e.data!=='new-version'||!on||get(sessionStorage,'splash.still'))return;
+    put(sessionStorage,'splash.still','1');if(get(sessionStorage,'splash.still')==='1')location.reload()});
+  navigator.serviceWorker?.controller?.postMessage('is-there-new');
+  return{icon(src){put(localStorage,'splash.icon',src);go(src)},ready(){app=true;check()}};
+})();
+</script>
 <header class="top">
   <span class="logo" id="logo"></span><b>糰糰日記</b><span class="scr">my little days</span>
   <span class="pill" id="streak">連續 0 天</span>
@@ -722,7 +798,7 @@ function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML=''}
 function showEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;
   openSheet(`<div class="box">${card(e)}<div class="acts"><button data-close>關閉</button><button data-edit="${esc(e.id)}">修改</button><button class="danger" data-del="${esc(e.id)}">刪除</button></div></div>`)}
 function drawIcons(){
-  const slots=[['main','主圖示',mainIcon()],...MOODS.map((m,i)=>['m'+i,m.n,icon(i)])];
+  const slots=[['main','主圖示',mainIcon()],['splash','開啟動畫',splashUrl()?`<img class="ic" src="${esc(splashUrl())}" alt="">`:mascot(1)],...MOODS.map((m,i)=>['m'+i,m.n,icon(i)])];
   openSheet(`<div class="box"><div class="panel"><h3>我的圖示</h3><p class="sample">可以放你自己的貼圖或照片，取代預設的小狗。圖片只存在這支手機裡，不會上傳到網路。</p><div class="slots">${slots.map(([k,n,h])=>`<div class="slot">${h}<b>${n}</b><label>換一張<input type="file" accept="image/*" data-icon="${k}"></label>${icons[k]?`<button data-unicon="${k}">用回預設</button>`:''}</div>`).join('')}</div><p class="sample" id="iconStatus"></p><div class="bk"><h3>備份</h3><p class="sample">日記只存在這支手機。建議每個月按一次「匯出備份」，把檔案存到「檔案」App 或 iCloud。換手機時用「匯入備份」放回來。</p><div class="acts"><button id="bkExport">匯出備份</button><label class="bkin">匯入備份<input type="file" id="bkImport" accept=".json,application/json"></label></div><p class="sample" id="bkStatus"></p></div><div class="acts"><button data-close>完成</button></div></div></div>`);
 }
 async function delEntry(id,btn){
@@ -1180,6 +1256,7 @@ renderData();drawLetters();route();
 /* ---------- on-device storage & backup ---------- */
 function bkStatus(t){const s=$('#bkStatus');if(s)s.textContent=t}
 async function setTouchIcon(){
+  setSplashIcon();
   const u=photoUrl(icons.main),l=$('#touchIcon');if(!l)return;
   if(!u){l.href='apple-touch-icon.png';return}
   try{const img=new Image();img.src=u;await img.decode();
@@ -1188,6 +1265,17 @@ async function setTouchIcon(){
     const k=Math.max(180/img.naturalWidth,180/img.naturalHeight),w=img.naturalWidth*k,h=img.naturalHeight*k;
     g.drawImage(img,(180-w)/2,(180-h)/2,w,h);l.href=c.toDataURL('image/png');
   }catch{}
+}
+/* 開啟動畫的圖：自己選的 → 主圖示 → 「開心」的圖 → 預設小狗 */
+const splashUrl=()=>photoUrl(icons.splash)||photoUrl(icons.main)||photoUrl(icons.m1);
+async function setSplashIcon(){
+  const u=splashUrl();if(!u)return Splash.icon('');
+  try{const img=new Image();img.src=u;await img.decode();
+    const n=324,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');
+    g.fillStyle='#fffdf8';g.fillRect(0,0,n,n);
+    const k=Math.max(n/img.naturalWidth,n/img.naturalHeight),w=img.naturalWidth*k,h=img.naturalHeight*k;
+    g.drawImage(img,(n-w)/2,(n-h)/2,w,h);if(u===splashUrl())Splash.icon(c.toDataURL('image/jpeg',.9));
+  }catch{Splash.icon('')}
 }
 async function exportBackup(){
   bkStatus('打包中…');
@@ -1221,7 +1309,7 @@ async function importBackup(f){
 }
 document.addEventListener('click',ev=>{if(ev.target.closest?.('#bkExport'))exportBackup()});
 document.addEventListener('change',ev=>{if(ev.target.id==='bkImport'&&ev.target.files?.[0])importBackup(ev.target.files[0])});
-function boot(){setTouchIcon()}
+function boot(){setTouchIcon();Splash.ready()}
 boot();
 });
 </script>
