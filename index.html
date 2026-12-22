@@ -338,6 +338,70 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .tabs a[aria-current=page]{color:var(--ink);background:var(--acc2);font-weight:600}
 .bk{border-top:1px dashed #d9cbb8;margin-top:14px;padding-top:12px}.bk h3{margin:0 0 6px}.bkin{display:inline-flex;align-items:center;cursor:pointer}.bkin input{display:none}
 .sheet .bkin{font:inherit;background:var(--card);padding:0 18px;border:1px solid var(--line);border-radius:999px;min-height:44px}
+/* 小樹洞：寫信、裝信封、寄出去 */
+.th-hero{display:grid;grid-template-columns:minmax(0,1fr) 122px;gap:8px;align-items:end;padding-top:10px}
+.th-hero img{width:128px;height:auto;display:block;margin:-4px -8px -14px auto}
+.th-paper{position:relative;color:#3e342b;background:#fbf5e8;border-radius:5px;padding:24px 22px 20px;box-shadow:0 12px 26px -16px rgba(40,25,10,.5);border:1px solid #eadfca;margin:8px 0 14px;font-family:var(--serif)}
+.th-paper .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
+.th-paper .hd b{font-size:18px;font-weight:600}
+.th-paper .hd span,.th-paper .sg{font-size:13px;color:#8a7a68}
+.th-paper .sg{text-align:right;margin:10px 0 0;font-size:14px;white-space:pre-line}
+.th-paper p.tx{margin:0;font-size:16px;line-height:32px;white-space:pre-line;overflow-wrap:anywhere}
+#th-text,.th-paper p.tx{background:repeating-linear-gradient(transparent 0 31px,#e7dbc6 31px 32px) local}
+#th-text{display:block;width:100%;min-height:192px;border:0;border-radius:0;padding:0;font-size:16px;line-height:32px;resize:none;overflow:hidden;color:inherit;outline:none!important;-webkit-user-select:text;user-select:text}
+#th-text::placeholder{color:#a89a86}
+.th-go{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#th-status{font-size:14px;color:var(--mute)}
+.th-help{font-size:12px;color:var(--mute);margin:14px 0 0;line-height:1.7}
+.th-help a{color:inherit}
+.th-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:16px 12px;margin:10px 0 24px}
+.th-item{display:grid;gap:8px;padding:0;border-radius:10px;text-align:center;min-height:0}
+.th-item span{font-size:13px;line-height:1.45;color:var(--mute)}
+.th-item span b{display:block;color:var(--ink);font-weight:600}
+.th-item.new span b{color:var(--acc)}
+.th-mini{position:relative;display:block;width:100%;aspect-ratio:3/2;background:url(img/seal.webp) 50% 62%/19% auto no-repeat,var(--fl) 0 0/100% auto no-repeat,var(--fr) 0 0/100% auto no-repeat;filter:drop-shadow(0 7px 8px rgba(40,30,45,.3))}
+.sheet .th-paper{width:100%;margin:0}
+/* 寄信動畫 */
+.th-ani{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:hidden;display:grid;place-items:center}
+.th-ani[hidden]{display:none}
+.th-ani .msg{position:absolute;left:24px;right:24px;bottom:calc(9vh + env(safe-area-inset-bottom));text-align:center;opacity:0}
+.th-ani .msg h2{font-size:24px}.th-ani .msg p{color:var(--mute);margin:8px 0 14px}
+.th-ani .tree{position:absolute;left:50%;top:50%;--w:min(330px,48vh);width:var(--w);margin:calc(var(--w)*-.91) 0 0 calc(var(--w)*-.5);opacity:0}
+.th-ani .tree img{display:block;width:100%;height:auto}
+.a{--fr:url(img/front-a.webp);--fl:url(img/flap-a.webp)}.b{--fr:url(img/front-b.webp);--fl:url(img/flap-b.webp)}.c{--fr:url(img/front-c.webp);--fl:url(img/flap-c.webp)}
+.th-ani{background:#84a0d6 url(img/blue.webp) center/cover;color:#fff}
+.th-ani .msg,.th-ani .msg>p{color:#fff}.th-ani .msg .btn{background:#fffaf0;color:#3b332c}.th-ani .msg h2,.th-ani .msg>p{text-shadow:0 1px 5px rgba(30,45,90,.5)}
+/* 寫信時，信紙插在打開的信封裡 */
+.th-open{position:relative;margin:26px 0 16px;padding-bottom:32%}
+.th-open .bk0,.th-open .fr0,.th-open .fp{position:absolute;left:0;right:0;pointer-events:none}
+.th-open .bk0,.th-open .fr0{bottom:0;aspect-ratio:3/2}
+.th-open .bk0{background:url(img/back.webp) 0 0/100% 100%}
+.th-open .fr0{background:var(--fr) 0 0/100% 100%;z-index:2;filter:drop-shadow(0 10px 10px rgba(40,30,45,.28))}
+.th-open .fp{bottom:0;padding-bottom:66.67%}
+.th-open .fp:before{content:"";position:absolute;left:0;right:0;bottom:100%;aspect-ratio:900/420;background:url(img/flapin.webp) 0 0/100% 100%;transform:scaleY(-1)}
+.th-open .th-paper{z-index:1;margin:0 5.5%;padding-bottom:26%;box-shadow:0 2px 10px rgba(50,35,45,.32)}
+.th-env{position:relative;width:290px;height:193px;margin-top:120px;filter:drop-shadow(0 12px 12px rgba(30,40,80,.35))}
+.th-env>*{position:absolute}
+.th-env .bk0{inset:0;background:url(img/back.webp) 0 0/100% 100%;z-index:1}
+.th-env .fr0{inset:0;z-index:3;background:var(--fr) 0 0/100% 100%}
+.th-env .fp{left:0;right:0;top:0;height:135px;transform-origin:50% 0;background:url(img/flapin.webp) 0 0/100% 100%;z-index:1;transform:perspective(700px) rotateX(180deg)}
+.th-env .fp.out{background-image:var(--fl)}
+.th-env .th-seal{left:50%;top:120px;width:58px;height:58px;margin:-29px 0 0 -29px;z-index:6;opacity:0;background:url(img/seal.webp) 0 0/100% 100%}
+.th-env .ltr{left:25px;width:240px;height:300px;top:-190px;z-index:2}
+.th-env .pn{position:absolute;left:0;width:240px;height:100px;transform-style:preserve-3d;-webkit-transform-style:preserve-3d}
+.th-env .pn>div{position:absolute;inset:0;overflow:hidden;background:#fbf5e8;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.th-env .pn>div+div{background:#f1e7d3;transform:rotateX(180deg)}
+.th-env .pn.a{top:0;transform-origin:50% 100%;z-index:2}.th-env .pn.b{top:100px}.th-env .pn.c{top:200px;transform-origin:50% 0;z-index:1}
+.th-env .cx{position:absolute;left:0;top:0;width:240px;height:300px;padding:18px;color:#3e342b;font:11px/20px var(--serif);white-space:pre-line;overflow:hidden;overflow-wrap:anywhere;background:repeating-linear-gradient(transparent 0 19px,#e7dbc6 19px 20px) 0 18px}
+.tabs a{position:relative}
+.tabs a i.dot{position:absolute;top:6px;left:calc(50% + 12px);width:9px;height:9px;border-radius:50%;background:var(--acc)}
+.th-get{background:var(--card);border-radius:18px;padding:18px;width:100%;display:grid;gap:10px;font-size:15px}
+.th-get b{font-size:18px}.th-get p,.th-get ol{margin:0;color:var(--mute);font-size:14px}.th-get ol{padding-inline-start:1.4em;margin:6px 0}.th-get ol b{font-size:inherit;color:var(--ink)}
+.th-get summary{cursor:pointer;min-height:32px}#th-manual{min-height:140px}#th-paste:not([hidden]){display:grid;gap:8px}
+#th-try{margin-top:20px;font-size:14px}
+.sheet .say{color:#fff;font-size:15px;text-align:center}
+.th-ani .care{font-size:15px;background:#fffaf0;color:#3b332c!important;border-radius:14px;padding:10px 14px;text-align:start;text-shadow:none!important}
+.th-ani .msg .care a{color:inherit;font-weight:600}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -382,6 +446,23 @@ h2.sh{font-size:20px;margin:18px 0 2px}
   </form>
 </section>
 
+<section id="v-tree" class="wrap" hidden>
+  <div class="hero th-hero">
+    <div><h1>小樹洞</h1><p>把想說的話寫成一封信，裝進信封寄給我。過一天，我會回信給你。</p></div>
+    <div id="th-tree" aria-hidden="true"></div>
+  </div>
+  <form id="th-form" autocomplete="off">
+    <div class="th-open a"><div class="fp"></div><div class="bk0"></div><div class="th-paper">
+      <div class="hd"><b>親愛的小樹洞：</b><span id="th-date"></span></div>
+      <textarea id="th-text" maxlength="5000" aria-label="信的內容" placeholder="今天想跟你說…"></textarea>
+    </div><div class="fr0"></div></div>
+    <div class="th-go"><button type="submit" class="btn" id="th-send">裝進信封，寄出去</button><span id="th-status" role="status"></span></div>
+  </form>
+  <div id="th-letters"></div>
+  <button type="button" class="ghost" id="th-try" hidden>放一封測試信，先試試收回信</button>
+  <p class="th-help">信和日記是分開的，不會出現在日記或本子裡。如果難受到快撐不住，請不要只等回信，可以打 <a href="tel:1925">1925</a> 安心專線，24 小時都有人接。</p>
+</section>
+
 <section id="v-days" class="wrap" hidden>
   <div class="mhead">
     <h2 id="mtitle"></h2>
@@ -410,11 +491,12 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 
 <nav class="tabs" aria-label="主選單">
   <a href="#write" data-v="write"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>寫一篇</a>
-  <a href="https://claude.ai/artifact/ReAS4sQ13ToQVcPuujQwNU" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 21c.6-2 .8-3.6.7-5.5M14.5 21c-.6-2-.8-3.6-.7-5.5M7.5 21h9"/><path d="M8 15.5a4.3 4.3 0 0 1-2.6-7.3A4.6 4.6 0 0 1 12 4a4.6 4.6 0 0 1 6.6 4.2A4.3 4.3 0 0 1 16 15.5z"/><ellipse cx="12" cy="10.8" rx="1.8" ry="2.3"/></svg>小樹洞</a>
+  <a href="#tree" data-v="tree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 21c.6-2 .8-3.6.7-5.5M14.5 21c-.6-2-.8-3.6-.7-5.5M7.5 21h9"/><path d="M8 15.5a4.3 4.3 0 0 1-2.6-7.3A4.6 4.6 0 0 1 12 4a4.6 4.6 0 0 1 6.6 4.2A4.3 4.3 0 0 1 16 15.5z"/><ellipse cx="12" cy="10.8" rx="1.8" ry="2.3"/></svg>小樹洞</a>
   <a href="#days" data-v="days"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>我的日子</a>
   <a href="#books" data-v="books"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6z"/><path d="M12 6v14.5"/></svg>我的本子</a>
 </nav>
 <div class="sheet" id="sheet" hidden></div>
+<div class="th-ani" id="th-ani" hidden role="dialog" aria-label="寄信"></div>
 <div class="dz" id="dz" hidden role="dialog" aria-label="封面設計"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="f-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6a2f"/><stop offset=".3" stop-color="#f3dc9a"/><stop offset=".5" stop-color="#b8913f"/><stop offset=".65" stop-color="#fff1c1"/><stop offset="1" stop-color="#9c7a35"/></linearGradient>
@@ -530,6 +612,7 @@ let prefs=ls.get('tt.prefs',{});
 let font=null;
 let col=null,assets=null,dbUp=false;
 let cat='diary',mood=null,wx=null,star=0,tpl=null,editingId=null,keepPhoto=null,pendingFile=null,pendingUrl='';
+let letters=ls.get('tt.letters',[]);
 let view='write',calMonth=today().slice(0,7),dcat='all',bcat='all',openBook=null,seen=ls.get('tt.seen',[]);
 
 const sorted=()=>[...entries].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.created||0)-(b.created||0));
@@ -878,11 +961,156 @@ function renderData(){
 function goView(v){history.replaceState(null,'','#'+v);route()}
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-v]');if(!a)return;e.preventDefault();if(a.dataset.v!==view){goView(a.dataset.v);scrollTo(0,0)}});
 function route(){
-  view=['write','days','books'].includes(location.hash.slice(1))?location.hash.slice(1):'write';
-  for(const v of['write','days','books'])$('#v-'+v).hidden=v!==view;
+  view=['write','tree','days','books'].includes(location.hash.slice(1))?location.hash.slice(1):'write';
+  for(const v of['write','tree','days','books'])$('#v-'+v).hidden=v!==view;
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(view==='books')drawBook();
+  if(view==='tree')drawTree();
 }
+/* ---------- 小樹洞 ---------- */
+const DAY=864e5;
+const KIND=l=>'abc'[hash(l.id)%3];
+const TREE='<img src="img/tree.webp" alt="" width="900" height="1000">';
+/* 只在這一頁比對，不會因此提早讀信；命中時在寄出畫面多放求助電話 */
+const HARD=/想死|不想活|活不下去|自殺|自杀|輕生|自殘|自残|傷害自己|伤害自己|割腕|結束(自己的?)?生命|結束自己|消失算了|suicid|kill myself|end my life|want to die|self.?harm/i;
+const thDate=t=>{const d=new Date(t);return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`};
+const isDue=l=>Date.now()>=l.due;
+const arrived=l=>!!l.reply&&isDue(l);
+function whenText(t){const d=new Date(t),n=new Date(),k=Math.round((parse(ymd(d))-parse(ymd(n)))/DAY),h=d.getHours();
+  return `${k<=0?'今天':k===1?'明天':`${d.getMonth()+1}/${d.getDate()}`}${h<5?'凌晨':h<11?'早上':h<13?'中午':h<18?'下午':'晚上'} ${h%12||12}:${pad(d.getMinutes())}`}
+function thGrow(){const t=$('#th-text');t.style.height='auto';t.style.height=Math.max(192,Math.ceil(t.scrollHeight/32)*32)+'px'}
+function drawTree(){
+  if(!$('#th-tree').innerHTML)$('#th-tree').innerHTML=TREE;
+  $('#th-date').textContent=thDate(Date.now());$('#v-tree .th-paper').style.setProperty('--serif',fontOf(prefs.font||'serif'));
+  thGrow();drawLetters();
+  for(const n of['blue','flap-a','flap-b','flap-c','front-b','front-c','seal'])new Image().src=`img/${n}.webp`;
+}
+function drawLetters(){
+  const news=letters.filter(l=>isDue(l)&&!l.read),tab=$('.tabs a[data-v=tree]');
+  tab.querySelector('.dot')?.remove();
+  if(news.length)tab.insertAdjacentHTML('beforeend','<i class="dot" role="img" aria-label="有回信"></i>');
+  const st=l=>arrived(l)?(l.read?'回過信了':'回信到了！'):isDue(l)?'可以收回信了':`${whenText(l.due)} 回信`;
+  $('#th-try').hidden=letters.some(l=>l.reply||isDue(l));
+  setHTML($('#th-letters'),letters.length?`<h2 class="sh" style="margin-top:28px">寄出去的信</h2><div class="th-list">${[...letters].sort((a,b)=>b.sent-a.sent).map(l=>`<button type="button" class="th-item${isDue(l)&&!l.read?' new':''}" data-letter="${esc(l.id)}"><i class="th-mini ${KIND(l)}"></i><span><b>${st(l)}</b>${thDate(l.sent)} 寄出</span></button>`).join('')}</div>`:'');
+}
+const paper=(hd,date,text,sg,font)=>`<article class="th-paper" style='--serif:${fontOf(font)}'><div class="hd"><b>${hd}</b><span>${date}</span></div><p class="tx">${esc(text)}</p>${sg?`<p class="sg">${sg}</p>`:''}</article>`;
+const say=t=>`<div class="say">${t}</div>`;
+function showLetter(id,err=''){
+  const l=letters.find(x=>x.id===id);if(!l)return;const ok=arrived(l);
+  if(ok&&!l.read){l.read=Date.now();ls.set('tt.letters',letters);drawLetters()}
+  const mine=paper('親愛的小樹洞：',thDate(l.sent),l.text,'',l.font);
+  const top=ok?paper('給你的回信',thDate(l.replied||l.due),l.reply,'小樹洞',l.font)+say('你寄出的信')
+    :isDue(l)?`<div class="th-get"><b>可以收回信了</b>
+      <button type="button" class="btn" data-ask="${esc(id)}">1. 請小樹洞回信</button>
+      <button type="button" class="btn" data-take="${esc(id)}">2. 收下回信</button>
+      <p role="status">${err?esc(err):'按 1 會打開「捷徑」，跑完後回到糰糰，再按 2。'}</p>
+      <div id="th-paste" hidden><textarea id="th-manual" aria-label="貼上回信" placeholder="長按這裡，貼上回信"></textarea><button type="button" class="btn" data-manual="${esc(id)}">放進信封</button></div>
+      <details${prefs.treeSetup?'':' open'}><summary>第一次要先做一個捷徑</summary><ol><li>打開 iPhone 的「捷徑」App，按右上角的 ＋。</li><li>最上面的名稱改成 <b>${SC}</b>，要一模一樣。</li><li>搜尋 Claude，加入「Ask Claude」（詢問 Claude），把問題的欄位設成「捷徑輸入」。</li><li>再搜尋「剪貼板」，加入「拷貝到剪貼板」，按完成。</li></ol><p>手機要先裝好 Claude App 並登入，需要 iOS 18 以上。</p></details></div>`
+    :say(`信已經寄到了，${whenText(l.due)} 之後回來收回信`);
+  openSheet(`<div class="box">${top}${mine}<div class="acts"><button data-close>關閉</button><button class="danger" data-delletter="${esc(l.id)}">刪除</button></div></div>`);
+  $('#sheet').scrollTop=0;
+}
+/* 回信：信先放到剪貼板，再請 iPhone 的捷徑拿去問 Claude，回信也從剪貼板拿回來 */
+const SC='小樹洞回信',SIGN='—— 小樹洞';
+const RULES=`你是「小樹洞」，也就是 Claude。有人寫了一封信投進樹洞，一天後回來收你的回信。請寫這封回信。
+
+- 用寫信人的語言回；中文請用臺灣的繁體中文與用語。
+- 像一位溫柔、真誠的筆友：先接住對方的心情，回應信裡具體的細節，讓對方覺得真的有被讀到。
+- 不說教、不急著給建議、不條列、不用標題或 Markdown。對方有問問題才認真回答；最多溫和地問一個問題。
+- 你是 AI，不要假裝有身體、童年或親身經歷，也不要承諾你做不到的事（例如主動來找對方）。不必特地提自己是 AI，除非對方問起。
+- 信很短就回得短，信長就回得長一點，大約 120 到 450 字，自然分段。
+- 如果信裡透露想自殺、自傷，或正處在危險中：直接而溫柔地說出你的擔心，請對方現在就找身邊信任的人，或撥打臺灣 1925 安心專線（24 小時），有立即危險撥 119。不要描述任何方法。
+- 只輸出信的內文，不要稱呼開頭，信紙上已經印好了。最後一行單獨寫「${SIGN}」，後面不要再有別的字。`;
+function treePrompt(l){
+  const past=letters.filter(x=>x.reply&&x.sent<l.sent).sort((a,b)=>a.sent-b.sent).slice(-3);
+  const p=past.map(x=>`【${thDate(x.sent)} 對方的信】\n${x.text.slice(0,1500)}\n【你的回信】\n${x.reply.slice(0,1500)}`).join('\n\n');
+  return `${RULES}\n\n${p?`以前的往來，只在自然的時候提起：\n${p}\n\n`:''}【這次的信，寫於 ${thDate(l.sent)}】\n${l.text}`;
+}
+async function askReply(id){
+  const l=letters.find(x=>x.id===id);if(!l||!isDue(l))return;
+  try{await navigator.clipboard.writeText(treePrompt(l))}catch{showLetter(id,'信沒有放好，再按一次 1 試試');return}
+  if(!prefs.treeSetup){prefs={...prefs,treeSetup:1};saveCfg('cfg-prefs',prefs)}
+  location.href=`shortcuts://run-shortcut?name=${encodeURIComponent(SC)}&input=clipboard`;
+}
+async function keepReply(id,text){
+  const reply=text.trim().replace(/\s*[—–-]+\s*小樹洞\s*$/,'').trim();if(!reply)return;
+  const next=letters.map(x=>x.id===id?{...x,reply,replied:Date.now()}:x);
+  if(!await ls.set('tt.letters',next)){showLetter(id,'沒有存好，再按一次試試');return}
+  letters=next;showLetter(id);drawLetters();
+}
+async function takeReply(id){
+  let t=null;try{t=(await navigator.clipboard.readText()).trim()}catch{}
+  if(t&&t.startsWith(RULES.slice(0,30))){showLetter(id,'回信還沒寫好。等捷徑跑完，再回來按 2');return}
+  if(t&&/[—–-]\s*小樹洞$/.test(t)){keepReply(id,t);return}
+  /* 讀不到，或剪貼板裡不像回信：讓人自己確認再放進去 */
+  showLetter(id,t?'剪貼板裡的字不太像回信，看一下對不對':'讀不到剪貼板，把回信貼在下面');
+  $('#th-paste').hidden=false;$('#th-manual').value=t||'';
+}
+let thT=0;
+function thDraft(){clearTimeout(thT);thT=0;ls.set('tt.treeDraft',$('#th-text').value||null)}
+async function sendLetter(ev){
+  ev.preventDefault();const t=$('#th-text'),text=t.value.trim();
+  if(!text){$('#th-status').textContent='先寫一點點什麼吧';t.focus();return}
+  const btn=$('#th-send');btn.disabled=true;$('#th-status').textContent='';
+  const now=Date.now(),l={id:newId(),text,font:prefs.font||'serif',sent:now,due:now+DAY};
+  const ok=await ls.set('tt.letters',letters.concat(l));
+  if(!ok){ls.set('tt.letters',letters);$('#th-status').textContent='沒寄成功，再按一次試試（寫的內容還在）';btn.disabled=false;return}
+  letters=letters.concat(l);t.value='';t.blur();thDraft();
+  try{await mailAnim(l)}finally{btn.disabled=false;drawTree()}
+}
+/* 信紙折三折、滑進信封、蓋上封蠟，再飛進樹洞裡 */
+async function mailAnim(l){
+  const hard=HARD.test(l.text);
+  const z=$('#th-ani'),slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const cx=`<div class="cx" style="--serif:${fontOf(l.font).replace(/"/g,"'")}">親愛的小樹洞：\n${esc(l.text.slice(0,400))}</div>`;
+  const pn=(c,y)=>`<div class="pn ${c}"><div>${cx.replace('style="',`style="top:-${y}px;`)}</div><div></div></div>`;
+  z.innerHTML=`<div class="tree">${TREE}</div><div class="th-env ${KIND(l)}"><div class="bk0"></div><div class="fp"></div><div class="ltr">${pn('a',0)}${pn('b',100)}${pn('c',200)}</div><div class="fr0"></div><div class="th-seal"></div></div><div class="msg"><h2>寄出去了</h2><p>${whenText(l.due)} 之後，打開小樹洞就能收回信</p>${hard?'<p class="care">我有點擔心你。這封信要明天才會有回信，如果現在很難受，請先打 <a href="tel:1925">1925</a> 安心專線，24 小時都有人陪你說話。有立即危險請打 <a href="tel:119">119</a>。</p>':''}<button type="button" class="btn" id="th-done">好</button></div>`;
+  z.hidden=false;document.documentElement.style.overflow='hidden';
+  const q=s=>z.querySelector(s),env=q('.th-env'),P='perspective(700px) ';
+  const an=(el,kf,ms,easing='cubic-bezier(.45,.05,.3,1)')=>{if(!slow){const k=kf[kf.length-1];Object.assign(el.style,k);return Promise.resolve()}
+    const a=el.animate(kf,{duration:ms,easing,fill:'forwards'});return a.finished.catch(()=>{})};
+  const wait=ms=>slow?new Promise(r=>setTimeout(r,ms)):Promise.resolve();
+  await wait(500);
+  await an(q('.pn.c'),[{transform:P+'rotateX(0deg)'},{transform:P+'rotateX(180deg)'}],620);
+  await an(q('.pn.a'),[{transform:P+'rotateX(0deg)'},{transform:P+'rotateX(-180deg)'}],620);
+  await an(q('.ltr'),[{transform:'translateY(0)'},{transform:'translateY(-20px)',offset:.2},{transform:'translateY(118px)'}],900);
+  const fp=q('.fp');
+  await an(fp,[{transform:P+'rotateX(180deg)'},{transform:P+'rotateX(90deg)'}],260,'ease-in');fp.style.zIndex=5;fp.classList.add('out');
+  await an(fp,[{transform:P+'rotateX(90deg)'},{transform:P+'rotateX(0deg)'}],300,'ease-out');
+  await an(q('.th-seal'),[{opacity:0,transform:'scale(2.2)'},{opacity:1,transform:'scale(.92)',offset:.7},{opacity:1,transform:'scale(1)'}],420);
+  await wait(450);
+  /* 樹出現後量出樹洞的位置，信封就往那裡飛 */
+  an(env,[{transform:'none'},{transform:'translateY(70px) scale(.62)'}],700);
+  await an(q('.tree'),[{opacity:0,transform:'translateY(24px)'},{opacity:1,transform:'none'}],700);
+  const t=q('.tree').getBoundingClientRect(),h={left:t.left+t.width*.513,top:t.top+t.height*.68,width:0,height:0},b=z.getBoundingClientRect();
+  const ex=env.offsetLeft+env.offsetWidth/2,ey=env.offsetTop+env.offsetHeight/2,dx=h.left-b.left+h.width/2-ex,dy=h.top-b.top+h.height/2-ey;
+  await an(env,[{transform:'translateY(70px) scale(.62)',opacity:1},{transform:`translate(${dx+70}px,${dy-60}px) scale(.3) rotate(16deg)`,opacity:1,offset:.6},{transform:`translate(${dx}px,${dy}px) scale(.05) rotate(0deg)`,opacity:1,offset:.97},{transform:`translate(${dx}px,${dy}px) scale(.05)`,opacity:0}],1200);
+  an(q('.tree'),[{transform:'none',opacity:1},{transform:'scale(1.04,.97)',opacity:1},{transform:'none',opacity:1}],380);
+  if(hard)an(q('.tree'),[{transform:'none',opacity:1},{transform:'translateY(-110px) scale(.6)',opacity:1}],450);
+  await an(q('.msg'),[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],450);
+  const done=q('#th-done');done.focus({preventScroll:true});
+  await new Promise(r=>done.onclick=r);
+  z.hidden=true;z.innerHTML='';document.documentElement.style.overflow='';scrollTo(0,0);
+}
+
+$('#th-text').value=ls.get('tt.treeDraft','')||'';
+$('#th-form').addEventListener('submit',sendLetter);
+$('#th-text').addEventListener('input',()=>{thGrow();$('#th-status').textContent='';clearTimeout(thT);thT=setTimeout(thDraft,250)});
+addEventListener('pagehide',()=>{if(thT)thDraft()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(thT)thDraft()}else drawLetters()});
+setInterval(drawLetters,60000);
+document.addEventListener('click',ev=>{const t=ev.target.closest?.('button');if(!t)return;
+  if(t.id==='th-try'){
+    const now=Date.now(),l={id:newId(),text:'（這是測試信，看完可以刪掉）\n\n哈囉小樹洞，我是第一次寄信。想先試試看，你真的會回信給我嗎？',font:prefs.font||'serif',sent:now-DAY,due:now};
+    letters=letters.concat(l);ls.set('tt.letters',letters);drawLetters();showLetter(l.id)}
+  else if(t.dataset.letter)showLetter(t.dataset.letter);
+  else if(t.dataset.ask)askReply(t.dataset.ask);
+  else if(t.dataset.take)takeReply(t.dataset.take);
+  else if(t.dataset.manual)keepReply(t.dataset.manual,$('#th-manual').value);
+  else if(t.dataset.delletter){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='再按一次刪除';return}
+    letters=letters.filter(l=>l.id!==t.dataset.delletter);ls.set('tt.letters',letters);closeSheet();drawLetters()}
+});
+
 $('#f-date').value=today();
 /* ---------- 自動存草稿（記憶） ---------- */
 let draftT=0,draftImg={};
@@ -957,7 +1185,7 @@ document.addEventListener('change',async ev=>{
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 addEventListener('hashchange',route);
-renderData();route();
+renderData();drawLetters();route();
 
 /* ---------- on-device storage & backup ---------- */
 function bkStatus(t){const s=$('#bkStatus');if(s)s.textContent=t}
@@ -976,7 +1204,7 @@ async function exportBackup(){
   try{
     const imgs=await KV.allImgs(),images={};
     for(const[k,b]of Object.entries(imgs))images[k]=await toData(b);
-    const out={app:'tuantuan-diary',version:1,exported:new Date().toISOString(),data:{'tt.entries':entries,'tt.covers':covers,'tt.prefs':prefs,'tt.icons':icons,'tt.seen':seen},images};
+    const out={app:'tuantuan-diary',version:1,exported:new Date().toISOString(),data:{'tt.entries':entries,'tt.covers':covers,'tt.prefs':prefs,'tt.icons':icons,'tt.seen':seen,'tt.letters':letters},images};
     const name=`糰糰日記備份-${today()}.json`,file=new File([JSON.stringify(out)],name,{type:'application/json'});
     if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});bkStatus('選「儲存到檔案」就收好了');return}catch(e){if(e?.name==='AbortError'){bkStatus('');return}}}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();
@@ -995,7 +1223,10 @@ async function importBackup(f){
     icons={...icons,...(d['tt.icons']||{})};ls.set('tt.icons',icons);
     if(d['tt.prefs'])prefs={...d['tt.prefs'],...prefs};ls.set('tt.prefs',prefs);
     seen=[...new Set([...seen,...(d['tt.seen']||[])])];ls.set('tt.seen',seen);
-    setTouchIcon();drawMoods();renderData();drawIcons();bkStatus(`放回 ${n} 篇日記了`);
+    const hl=new Map(letters.map(l=>[l.id,l]));let nl=0;
+    for(const l of d['tt.letters']||[]){const o=hl.get(l.id);if(!o||(l.reply&&!o.reply)){hl.set(l.id,l);nl++}}
+    letters=[...hl.values()];ls.set('tt.letters',letters);drawLetters();
+    setTouchIcon();drawMoods();renderData();drawIcons();bkStatus(`放回 ${n} 篇日記${nl?`、${nl} 封信`:''}了`);
   }catch{bkStatus('這個檔案讀不出來，確定是糰糰日記的備份嗎？')}
 }
 document.addEventListener('click',ev=>{if(ev.target.closest?.('#bkExport'))exportBackup()});
