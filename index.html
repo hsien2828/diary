@@ -398,6 +398,7 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .th-get{background:var(--card);border-radius:18px;padding:18px;width:100%;display:grid;gap:10px;font-size:15px}
 .th-get b{font-size:18px}.th-get p,.th-get ol{margin:0;color:var(--mute);font-size:14px}.th-get ol{padding-inline-start:1.4em;margin:6px 0}.th-get ol b{font-size:inherit;color:var(--ink)}
 .th-get summary{cursor:pointer;min-height:32px}#th-manual{min-height:140px}#th-paste:not([hidden]){display:grid;gap:8px}
+#th-try{margin-top:20px;font-size:14px}
 .sheet .say{color:#fff;font-size:15px;text-align:center}
 .th-ani .care{font-size:15px;background:#fffaf0;color:#3b332c!important;border-radius:14px;padding:10px 14px;text-align:start;text-shadow:none!important}
 .th-ani .msg .care a{color:inherit;font-weight:600}
@@ -458,6 +459,7 @@ h2.sh{font-size:20px;margin:18px 0 2px}
     <div class="th-go"><button type="submit" class="btn" id="th-send">裝進信封，寄出去</button><span id="th-status" role="status"></span></div>
   </form>
   <div id="th-letters"></div>
+  <button type="button" class="ghost" id="th-try" hidden>放一封測試信，先試試收回信</button>
   <p class="th-help">信和日記是分開的，不會出現在日記或本子裡。如果難受到快撐不住，請不要只等回信，可以打 <a href="tel:1925">1925</a> 安心專線，24 小時都有人接。</p>
 </section>
 
@@ -988,6 +990,7 @@ function drawLetters(){
   tab.querySelector('.dot')?.remove();
   if(news.length)tab.insertAdjacentHTML('beforeend','<i class="dot" role="img" aria-label="有回信"></i>');
   const st=l=>arrived(l)?(l.read?'回過信了':'回信到了！'):isDue(l)?'可以收回信了':`${whenText(l.due)} 回信`;
+  $('#th-try').hidden=letters.some(l=>l.reply||isDue(l));
   setHTML($('#th-letters'),letters.length?`<h2 class="sh" style="margin-top:28px">寄出去的信</h2><div class="th-list">${[...letters].sort((a,b)=>b.sent-a.sent).map(l=>`<button type="button" class="th-item${isDue(l)&&!l.read?' new':''}" data-letter="${esc(l.id)}"><i class="th-mini ${KIND(l)}"></i><span><b>${st(l)}</b>${thDate(l.sent)} 寄出</span></button>`).join('')}</div>`:'');
 }
 const paper=(hd,date,text,sg,font)=>`<article class="th-paper" style='--serif:${fontOf(font)}'><div class="hd"><b>${hd}</b><span>${date}</span></div><p class="tx">${esc(text)}</p>${sg?`<p class="sg">${sg}</p>`:''}</article>`;
@@ -1097,7 +1100,10 @@ addEventListener('pagehide',()=>{if(thT)thDraft()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(thT)thDraft()}else drawLetters()});
 setInterval(drawLetters,60000);
 document.addEventListener('click',ev=>{const t=ev.target.closest?.('button');if(!t)return;
-  if(t.dataset.letter)showLetter(t.dataset.letter);
+  if(t.id==='th-try'){
+    const now=Date.now(),l={id:newId(),text:'（這是測試信，看完可以刪掉）\n\n哈囉小樹洞，我是第一次寄信。想先試試看，你真的會回信給我嗎？',font:prefs.font||'serif',sent:now-DAY,due:now};
+    letters=letters.concat(l);ls.set('tt.letters',letters);drawLetters();showLetter(l.id)}
+  else if(t.dataset.letter)showLetter(t.dataset.letter);
   else if(t.dataset.ask)askReply(t.dataset.ask);
   else if(t.dataset.take)takeReply(t.dataset.take);
   else if(t.dataset.manual)keepReply(t.dataset.manual,$('#th-manual').value);
