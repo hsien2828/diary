@@ -235,10 +235,17 @@ p.edf{min-height:7.6em}
 .k-spiral .sp{display:none}
 .rings{position:absolute;left:-.3em;top:0;width:2.6em;height:17.6em;z-index:3;overflow:visible;pointer-events:none;filter:drop-shadow(.05em .1em .08em rgba(0,0,0,.3))}
 .rings path,.lace path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.rings .o,.lace .o{stroke:color-mix(in srgb,var(--w) 55%,#1a120c)}
+.rings .o{stroke:color-mix(in srgb,var(--w) 55%,#1a120c)}
 .rings .m,.lace .m{stroke:var(--w)}
 .rings .h{stroke:color-mix(in srgb,var(--w) 25%,#fff)}
-.lace .h{stroke:color-mix(in srgb,var(--w) 60%,#fff);opacity:.6}
+.lace .o{stroke:color-mix(in srgb,var(--w) 74%,#3a2616)}
+.lace .h{stroke:color-mix(in srgb,var(--w) 86%,#fff);opacity:.55}
+/* 繩子的紋理：沿著綁帶畫的細斜線，深色一層、淺色錯開一層 */
+.lace use{fill:none;stroke-linecap:round;stroke-width:.42}
+.lace .td{stroke:color-mix(in srgb,var(--w) 58%,#2a1a0e);opacity:.5}
+.lace .tl{stroke:color-mix(in srgb,var(--w) 60%,#fff);opacity:.45}
+.lace.hide use{stroke-width:.26}
+.lace.hide .td{opacity:.42}.lace.hide .tl{opacity:.25}
 .nb.k-spiral .lab.on{border-radius:.25em;border:0;box-shadow:0 .1em .25em rgba(0,0,0,.25);padding:1.1em 1.1em .8em;min-width:8em;position:relative}
 .k-spiral .lab.on:before{content:"";position:absolute;top:-.65em;left:50%;width:4.2em;height:1.25em;transform:translateX(-50%) rotate(-3deg);background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 .25em,transparent .25em .6em),color-mix(in srgb,var(--c) 60%,#fff);opacity:.88}
 .nb.f-white .lab.on{--foil:linear-gradient(var(--d),var(--d))}
@@ -838,11 +845,29 @@ const kindOf=id=>KINDS.find(x=>x.id===id)||KINDS[0],pick=(arr,id)=>arr.find(x=>x
 const RINGSVG=(()=>{const d=[0,1].map(t=>Array.from({length:14},(_,i)=>{const y=100+i*120+t*22-11;return`M205 ${y+6}C190 ${y-34} 40 ${y-36} 22 ${y+2}C14 ${y+22} 60 ${y+30} 110 ${y+26}`}).join('')).join('');
   const holes=Array.from({length:14},(_,i)=>`<rect x="186" y="${76+i*120}" width="38" height="56" rx="12" fill="rgba(35,22,12,.62)"/>`).join('');
   return`<svg class="rings" viewBox="0 0 260 1760" aria-hidden="true">${holes}<path class="o" stroke-width="17" d="${d}"/><path class="m" stroke-width="12" d="${d}"/><path class="h" stroke-width="4" d="${d}"/></svg>`})();
-const laceSvg=(()=>{const L=(d,w)=>`<path class="o" stroke-width="${w+1.2}" d="${d}"/><path class="m" stroke-width="${w}" d="${d}"/><path class="h" stroke-width="${w*.22}" d="${d}"/>`;
+const laceSvg=(()=>{
+  let defs='',n=0;
+  /* 沿著路徑每隔一小段取一點，回傳位置和方向 */
+  const walk=(d,step)=>{const v=d.match(/[MLQC]|-?[\d.]+/g),out=[];let i=0,cmd='',p=[0,0],left=step/2;
+    const num=()=>Number(v[i++]);
+    while(i<v.length){if(/[A-Z]/.test(v[i]))cmd=v[i++];
+      if(cmd==='M'){p=[num(),num()];continue}
+      const P=[p];for(let k={L:1,Q:2,C:3}[cmd];k--;)P.push([num(),num()]);
+      const at=t=>{let q=P;while(q.length>1)q=q.slice(1).map((b,k)=>[q[k][0]+(b[0]-q[k][0])*t,q[k][1]+(b[1]-q[k][1])*t]);return q[0]};
+      let a=p;for(let k=1;k<=80;k++){const b=at(k/80),l=Math.hypot(b[0]-a[0],b[1]-a[1]);left-=l;if(left<=0&&l){out.push([...b,(b[0]-a[0])/l,(b[1]-a[1])/l]);left+=step}a=b}
+      p=P[P.length-1]}
+    return out};
+  const f=x=>x.toFixed(1);
+  /* 編繩：一股一股的斜紋；皮繩：順著繩子的短細紋 */
+  const twist=(d,w)=>walk(d,1.9).map(([x,y,c,s])=>{const h=w*.44,k=w*.3;return`M${f(x-c*k+s*h)} ${f(y-s*k-c*h)}Q${f(x+s*h*.2)} ${f(y-c*h*.2)} ${f(x+c*k-s*h)} ${f(y+s*k+c*h)}`}).join('');
+  const grain=(d,w)=>walk(d,1.7).map(([x,y,c,s],i)=>{const o=(i*7%5-2)*w*.17,k=.8+i*3%4*.35;return`M${f(x-c*k+s*o)} ${f(y-s*k-c*o)}L${f(x+c*k+s*o)} ${f(y+s*k-c*o)}`}).join('');
+  const L=(d,w)=>{const id='lc'+n++;defs+=`<path id="${id}t" d="${twist(d,w)}"/><path id="${id}g" d="${grain(d,w)}"/>`;
+    return`<path class="o" stroke-width="${w+.7}" d="${d}"/><path class="m" stroke-width="${w}" d="${d}"/><path class="h" stroke-width="${w*.5}" d="${d}"/><use class="tl" href="#${id}@" x=".45" y=".35"/><use class="td" href="#${id}@"/>`};
   const cords=ys=>`<g class="cord">${ys.map(([a,b])=>L(`M1 ${a}Q70 ${(a+b)/2+1.5} 138.500 ${b}`,3.6)).join('')}</g>`;
   const bow=cords([[125.500,126.500],[131,130.500]])+`<g class="bow">${L('M88 128C82 137 76 141 71 151',3.6)}${L('M88 128C95 137 100 140 103 152',3.6)}${L('M88 128C72 104 44 106 49 121C53 133 74 131 88 128',4)}${L('M88 128C104 104 132 106 127 121C123 133 102 131 88 128',4)}${L('M86.500 125.500L89.500 130.500',7)}</g>`;
-  const wrap=cords([[121,123],[128,127],[134,132.500]])+`<g class="bow">${L('M101 119C105 125 104 133 100 137C97 143 99 147 97 153',3.6)}<circle cx="97" cy="154" r="3.6" fill="#c9a04e" stroke="#7d5c22" stroke-width=".8"/></g>`;
-  return k=>`<svg class="lace" viewBox="0 0 139 176" aria-hidden="true">${k==='wrap'?wrap:bow}</svg>`})();
+  const wrap=cords([[121,123],[128,127],[134,132.500]])+`<g class="bow">${L('M101 119C105 125 104 133 100 137C97 143 99 147 97 153',3.6)}<circle cx="97" cy="154" r="3.6" fill="#c9a04e" stroke="#9a7630" stroke-width=".5"/></g>`;
+  document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>`);
+  return(k,lace)=>{const hide=lace==='brown';return`<svg class="lace${hide?' hide':''}" viewBox="0 0 139 176" aria-hidden="true">${(k==='wrap'?wrap:bow).replaceAll('@',hide?'g':'t')}</svg>`}})();
 const EN='"Source Serif 4",Georgia,';
 const FONTS=[{id:'serif',n:'氣質明體',s:EN+'"HY Myeongjo","HYMyeongJo","Noto Serif TC","Songti TC",serif'},{id:'claude',n:'Claude 風',s:EN+'"PingFang TC","Noto Sans TC",sans-serif'},{id:'round',n:'可愛粉圓',s:EN+'"Huninn","PingFang TC",sans-serif'},{id:'kai',n:'手寫楷書',s:EN+'"LXGW WenKai TC","Kaiti TC",serif'},{id:'iansui',n:'溫柔手寫',s:EN+'"Iansui","LXGW WenKai TC",serif'},{id:'sans',n:'簡約黑體',s:EN+'"Noto Sans TC",sans-serif'}];
 const STAMPS=[{id:'month',n:'月份'},{id:'year',n:'年份'},{id:'both',n:'月份＋年份'},{id:'sym',n:'圖案'}];
@@ -1051,7 +1076,7 @@ function notebook(key,n,kind){
   const c=coverOf(key,kind),{fo,vars}=lookOf(c);
   const[ct,p]=key.split(':'),isY=p.length===4,mon=isY?'':MON[Number(p.slice(5))-1],cn=ct==='all'?'MY LITTLE DAYS':CAT[ct].n+(isY?' · 年度':'');
   const f={month:`<span class="fl scr">${isY?'My Year':mon}</span>`,year:`<span class="fl">${p.slice(0,4)}</span>`,both:`<span class="fl scr">${isY?'My Year':mon}</span><span class="fl yr">${p.slice(0,4)}</span>`,sym:`<svg class="sym" viewBox="0 0 24 24" aria-label="${SYMS[c.sym]?.[0]||'愛心'}" style="fill:${fo.f||`url(#f-${fo.id})`}"${fo.emb?' stroke="rgba(255,255,255,.7)" stroke-width=".35" stroke-dasharray=".7 .45"':''}>${(SYMS[c.sym]||SYMS.heart)[1]}</svg>`}[c.stamp]||'';
-  return `<div class="nbw"><div class="nb k-${c.kind} p-${c.pat} f-${fo.id}${fo.emb?' emb':''}${fo.burn?' burn':''}${fo.flat?' flat':''}" style="${vars};--foil:${fo.g}"><div class="bc"></div><div class="ed"><i></i></div><div class="pg1"><span class="scr">${isY?p:mon}</span>${n} 篇日子</div><div class="fr"><div class="lab ${c.label?'on':''}">${f}<span class="cn">${cn}</span><span class="ln"></span></div><span class="by scr">my little days</span>${c.kind==='cloth'?'<div class="strap"><i></i></div>':''}</div><div class="sp"></div>${c.kind==='spiral'?RINGSVG:c.kind==='tie'?laceSvg(c.knot):''}</div></div>`;
+  return `<div class="nbw"><div class="nb k-${c.kind} p-${c.pat} f-${fo.id}${fo.emb?' emb':''}${fo.burn?' burn':''}${fo.flat?' flat':''}" style="${vars};--foil:${fo.g}"><div class="bc"></div><div class="ed"><i></i></div><div class="pg1"><span class="scr">${isY?p:mon}</span>${n} 篇日子</div><div class="fr"><div class="lab ${c.label?'on':''}">${f}<span class="cn">${cn}</span><span class="ln"></span></div><span class="by scr">my little days</span>${c.kind==='cloth'?'<div class="strap"><i></i></div>':''}</div><div class="sp"></div>${c.kind==='spiral'?RINGSVG:c.kind==='tie'?laceSvg(c.knot,c.lace):''}</div></div>`;
 }
 function setHTML(el,h){if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
 function drawShelves(){
