@@ -441,6 +441,8 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .sample{font-size:13px;color:var(--mute);margin:0 0 8px}
 /* bottom nav */
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:5}
+/* 手機打字時鍵盤會把選單頂上來擋住字，先收起來 */
+@media(pointer:coarse){html.typing .tabs{visibility:hidden}}
 .tabs a{flex:1;max-width:160px;display:grid;justify-items:center;color:var(--mute);text-decoration:none;font-size:13px;padding:4px;border-radius:14px;min-height:52px}
 .tabs svg{width:24px;height:24px}
 .tabs a[aria-current=page]{color:var(--ink);background:var(--acc2);font-weight:600}
@@ -457,6 +459,7 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .th-paper p.tx{margin:0;font-size:16px;line-height:32px;white-space:pre-line;overflow-wrap:anywhere}
 #th-text,.th-paper p.tx{background:repeating-linear-gradient(transparent 0 31px,#e7dbc6 31px 32px) local}
 #th-text{display:block;width:100%;min-height:192px;border:0;border-radius:0;padding:0;font-size:16px;line-height:32px;resize:none;overflow:hidden;color:inherit;outline:none!important;-webkit-user-select:text;user-select:text}
+.th-open #th-text{margin-bottom:28px} /* 最後一行不要被信封蓋到 */
 #th-text::placeholder{color:#a89a86}
 .th-go{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #th-status{font-size:14px;color:var(--mute)}
@@ -1421,7 +1424,8 @@ const isDue=l=>Date.now()>=l.due;
 const arrived=l=>!!l.reply&&isDue(l);
 function whenText(t){const d=new Date(t),n=new Date(),k=Math.round((parse(ymd(d))-parse(ymd(n)))/DAY),h=d.getHours();
   return `${k<=0?'今天':k===1?'明天':`${d.getMonth()+1}/${d.getDate()}`}${h<5?'凌晨':h<11?'早上':h<13?'中午':h<18?'下午':'晚上'} ${h%12||12}:${pad(d.getMinutes())}`}
-function thGrow(){const t=$('#th-text');t.style.height='auto';t.style.height=Math.max(192,Math.ceil(t.scrollHeight/32)*32)+'px'}
+/* 量高度時先撐住信紙，不然整頁會瞬間變短，畫面就跳走、看不到正在打的那一行 */
+function thGrow(){const t=$('#th-text'),w=t.parentElement;w.style.minHeight=w.offsetHeight+'px';t.style.height='auto';t.style.height=Math.max(192,Math.ceil(t.scrollHeight/32)*32)+'px';w.style.minHeight=''}
 /* 打開 App 之後先在背景把這一頁的圖和字準備好；還沒好就點進來，等到齊了（最多 1.2 秒）再一起顯示 */
 let treeWarm=null,treeReady=false;const treeImgs=[];
 function warmTree(){
@@ -1877,6 +1881,10 @@ document.addEventListener('change',async ev=>{
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 addEventListener('hashchange',route);
+/* 正在打字（會叫出鍵盤的欄位）時收起下面的選單，鍵盤收好才放回來 */
+{const typing=el=>!!el?.matches?.('textarea,[contenteditable]:not([contenteditable=false]),input:not([type=date],[type=file],[type=checkbox],[type=radio],[type=range],[type=color],[type=button])'),mark=()=>document.documentElement.classList.toggle('typing',typing(document.activeElement));let t;
+  document.addEventListener('focusin',()=>{clearTimeout(t);mark()});
+  document.addEventListener('focusout',()=>{clearTimeout(t);t=setTimeout(mark,250)})}
 renderData();drawLetters();route();
 
 /* ---------- on-device storage & backup ---------- */
