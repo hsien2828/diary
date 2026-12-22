@@ -416,7 +416,7 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 #splash .sp-pal{position:absolute;left:55px;top:-25px;width:130px;height:130px;visibility:hidden}
 #splash.sp-go .sp-pal{visibility:visible;animation:sp-pop .75s cubic-bezier(.3,1.5,.5,1) .12s backwards}
 #splash .sp-pal svg{inset:0;width:100%;height:100%}
-#splash .sp-pal img{position:absolute;left:11px;top:-20px;width:108px;height:108px;border-radius:50%;object-fit:cover;border:4px solid #fffdf8;box-shadow:0 2px 8px #3b332c33}
+#splash .sp-pal img{position:absolute;left:11px;top:-14px;width:108px;height:108px;border-radius:50%;object-fit:cover;border:4px solid #fffdf8;box-shadow:0 2px 8px #3b332c33}
 #splash .sp-book{left:40px;top:60px;width:160px;height:180px;transform-origin:50% 100%}
 #splash.sp-go .sp-book{animation:sp-squash .5s ease-out .2s backwards}
 #splash .sp-paw{visibility:hidden}
@@ -456,7 +456,7 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 </div></div>
 <script>
 /* 開啟動畫：最少演完一次，等日記和字型都準備好才淡出；不管發生什麼事，最多 6 秒一定會消失。
-   主圖示另外存一份小圖在 splash.icon，這樣不用等資料庫就能先畫出來（換圖示時由 setTouchIcon 更新） */
+   主圖示另外存一份小圖在 splash.icon，這樣不用等資料庫就能先畫出來（換圖示時由 setSplashIcon 更新） */
 window.Splash=(()=>{
   const el=document.getElementById('splash'),t0=performance.now();
   let on=true,started=0,app=false,fonts=false,min=1900;
@@ -798,7 +798,7 @@ function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML=''}
 function showEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;
   openSheet(`<div class="box">${card(e)}<div class="acts"><button data-close>關閉</button><button data-edit="${esc(e.id)}">修改</button><button class="danger" data-del="${esc(e.id)}">刪除</button></div></div>`)}
 function drawIcons(){
-  const slots=[['main','主圖示',mainIcon()],...MOODS.map((m,i)=>['m'+i,m.n,icon(i)])];
+  const slots=[['main','主圖示',mainIcon()],['splash','開啟動畫',splashUrl()?`<img class="ic" src="${esc(splashUrl())}" alt="">`:mascot(1)],...MOODS.map((m,i)=>['m'+i,m.n,icon(i)])];
   openSheet(`<div class="box"><div class="panel"><h3>我的圖示</h3><p class="sample">可以放你自己的貼圖或照片，取代預設的小狗。圖片只存在這支手機裡，不會上傳到網路。</p><div class="slots">${slots.map(([k,n,h])=>`<div class="slot">${h}<b>${n}</b><label>換一張<input type="file" accept="image/*" data-icon="${k}"></label>${icons[k]?`<button data-unicon="${k}">用回預設</button>`:''}</div>`).join('')}</div><p class="sample" id="iconStatus"></p><div class="bk"><h3>備份</h3><p class="sample">日記只存在這支手機。建議每個月按一次「匯出備份」，把檔案存到「檔案」App 或 iCloud。換手機時用「匯入備份」放回來。</p><div class="acts"><button id="bkExport">匯出備份</button><label class="bkin">匯入備份<input type="file" id="bkImport" accept=".json,application/json"></label></div><p class="sample" id="bkStatus"></p></div><div class="acts"><button data-close>完成</button></div></div></div>`);
 }
 async function delEntry(id,btn){
@@ -1256,13 +1256,25 @@ renderData();drawLetters();route();
 /* ---------- on-device storage & backup ---------- */
 function bkStatus(t){const s=$('#bkStatus');if(s)s.textContent=t}
 async function setTouchIcon(){
+  setSplashIcon();
   const u=photoUrl(icons.main),l=$('#touchIcon');if(!l)return;
-  if(!u){l.href='apple-touch-icon.png';Splash.icon('');return}
+  if(!u){l.href='apple-touch-icon.png';return}
   try{const img=new Image();img.src=u;await img.decode();
     const c=document.createElement('canvas');c.width=c.height=180;const g=c.getContext('2d');
     g.fillStyle='#fbf6ee';g.fillRect(0,0,180,180);
     const k=Math.max(180/img.naturalWidth,180/img.naturalHeight),w=img.naturalWidth*k,h=img.naturalHeight*k;
-    g.drawImage(img,(180-w)/2,(180-h)/2,w,h);l.href=c.toDataURL('image/png');Splash.icon(l.href);
+    g.drawImage(img,(180-w)/2,(180-h)/2,w,h);l.href=c.toDataURL('image/png');
+  }catch{}
+}
+/* 開啟動畫的圖：自己選的 → 主圖示 → 「開心」的圖 → 預設小狗 */
+const splashUrl=()=>photoUrl(icons.splash)||photoUrl(icons.main)||photoUrl(icons.m1);
+async function setSplashIcon(){
+  const u=splashUrl();if(!u)return Splash.icon('');
+  try{const img=new Image();img.src=u;await img.decode();
+    const n=324,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');
+    g.fillStyle='#fffdf8';g.fillRect(0,0,n,n);
+    const k=Math.max(n/img.naturalWidth,n/img.naturalHeight),w=img.naturalWidth*k,h=img.naturalHeight*k;
+    g.drawImage(img,(n-w)/2,(n-h)/2,w,h);if(u===splashUrl())Splash.icon(c.toDataURL('image/jpeg',.9));
   }catch{Splash.icon('')}
 }
 async function exportBackup(){
