@@ -117,9 +117,11 @@ p.edf{min-height:7.6em}
 .cal button .ic{width:28px}
 .cal .today{background:var(--acc2);color:var(--ink);font-weight:600}
 /* 重要的日子 */
-.cal button{position:relative}
-.cal .mk{color:var(--acc);width:24px;height:24px;margin-top:2px}
-.cal .ic~.mk{position:absolute;top:1px;right:1px;width:16px;height:16px;margin:0}
+.cal .mk{color:var(--acc);width:24px;height:24px;margin-top:4px}
+.cal button>.ic,.cal .dot{margin-top:4px}
+.cal .dot{position:relative;display:block}
+.cal .dot::after{content:"";position:absolute;top:-7px;left:50%;margin-left:-2.5px;width:5px;height:5px;border-radius:50%;background:#d79a1e}
+.cal .dot.bday::after{background:#d4475f}
 .marks{margin-top:14px;padding:14px 18px}
 .marks>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .marks h3{font-size:18px}
@@ -1078,7 +1080,7 @@ function drawDays(){
   $('#stats').innerHTML=`<div><b>${list.length}</b><span>這個月幾篇</span></div><div><b>${list.reduce((s,e)=>s+(e.text||'').length,0)}</b><span>寫了多少字</span></div><div><b>${streak()}</b><span>連續天數</span></div>`;
   const first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate(),t=today();
   let h=[...WK].map(w=>`<i>${w}</i>`).join('')+'<span></span>'.repeat(first);
-  for(let d=1;d<=days;d++){const k=`${calMonth}-${pad(d)}`,e=byDay[k],mk=marksOn(k);h+=`<button data-day="${k}" class="${k===t?'today':''}" aria-label="${m} 月 ${d} 日${e?'，'+MOODS[e.mood??2].n:''}${mk.map(x=>'，'+esc(markName(x))).join('')}">${d}${e?icon(e.mood):''}${mk.length?MK[mk[0].type].i:''}</button>`}
+  for(let d=1;d<=days;d++){const k=`${calMonth}-${pad(d)}`,e=byDay[k],mk=marksOn(k);h+=`<button data-day="${k}" class="${k===t?'today':''}" aria-label="${m} 月 ${d} 日${e?'，'+MOODS[e.mood??2].n:''}${mk.map(x=>'，'+esc(markName(x))).join('')}">${d}${dayFace(e,mk)}</button>`}
   $('#cal').innerHTML=h;
   $('#list').innerHTML=list.length?list.reverse().map(e=>{const u=photoUrl(e.photo),d=parse(e.date),c=CAT[catOf(e)];
     return `<button class="ent" data-show="${esc(e.id)}">${icon(e.mood)}<div><small>${d.getMonth()+1}/${d.getDate()} 星期${WK[d.getDay()]} · ${c.n}</small><h3>${esc(e.title||e.subject||e.place||'無題的一天')}</h3><p>${esc(e.text)}</p></div>${u?`<img src="${esc(u)}" alt="">`:'<span></span>'}</button>`}).join('')
@@ -1092,6 +1094,12 @@ const MK={
   day:{n:'節日・紀念日',fl:'什麼日子？',ph:'例如：結婚紀念日',i:mkSvg('<path d="M12 3.500l2.500 5.600 6 .6-4.500 4 1.300 6L12 16.600l-5.300 3.100 1.300-6-4.500-4 6-.6z"/>')}};
 let marks=ls.get('tt.marks',[]),markSeen=ls.get('tt.markSeen',{}),marksAll=false,mkEdit=null;
 const markName=x=>x.type==='bday'?x.name+'的生日':x.name;
+/* 月曆的一格：有日記時，日期正下方點一個小點（生日紅、節日金）；沒日記就放蛋糕或星星 */
+function dayFace(e,mk){
+  if(!mk.length)return e?icon(e.mood):'';
+  const k=mk.some(x=>x.type==='bday')?'bday':'day';
+  return e?`<span class="dot ${k}">${icon(e.mood)}</span>`:MK[k].i;
+}
 const mdText=s=>`${Number(s.slice(0,2))} 月 ${Number(s.slice(3))} 日`;
 /* 2 月 29 日在沒有閏日的那年，改在 2 月 28 日提醒 */
 const markDate=(x,y)=>`${y}-${x.md==='02-29'&&new Date(y,2,0).getDate()<29?'02-28':x.md}`;
