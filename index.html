@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;900&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400;1,8..60,700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Iansui&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;600&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#1c1a18);--card:light-dark(#fffdf8,#28251f);--ink:light-dark(#3b332c,#f1ebe1);--mute:light-dark(#8c8073,#b3a898);--acc:light-dark(#b5636f,#e3a0a9);--acc2:light-dark(#f1e2dc,#3d2f2c);--line:light-dark(#e6dccd,#3a352d);--gold:#b08d57;--en:"Source Serif 4",Georgia;--serif:var(--en),"HY Myeongjo","HYMyeongJo","Noto Serif TC","Songti TC",serif;--scr:"Source Serif 4",Georgia,serif}
@@ -480,13 +480,20 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .dp-story.hold *,.dp-story.hold *:before{animation-play-state:paused!important}
 @keyframes dp-bar{from{transform:scaleX(0)}}
 @keyframes dp-in{from{opacity:0;transform:translateY(14px)}}
-.dp-wk{margin-top:6px;margin-bottom:26px}
-.dp-wk h3{font-size:16px;font-weight:600;color:var(--mute);margin-bottom:12px}
-.dp-row{display:flex;justify-content:center;align-items:flex-start;gap:9px;margin-bottom:9px}
-.dp-row button{flex:var(--ar) 1 0;border-radius:3px;min-height:0;padding:5px;background:#fffdf8;box-shadow:0 5px 14px -5px rgba(40,25,10,.45);transform:rotate(var(--r))}
-.dp-row img{display:block;width:100%;aspect-ratio:var(--ar);object-fit:cover}
-.dp-row span{display:block;color:#5a4d42;font-size:12px;line-height:1.4;padding:5px 2px 1px;text-align:start;overflow-wrap:anywhere}
-.dp-row.one button{flex:0 1 auto;width:min(100%,calc(var(--ar)*300px))}
+/* 月拼貼：一張白色的海報，照片無縫排滿，下面是月份和一句話 */
+.dp-post{background:#fff;color:#1a1715;border-radius:14px;padding:8px;max-width:430px!important;box-shadow:0 10px 28px -14px rgba(40,25,10,.5)}
+.dp-mos{aspect-ratio:.675;display:flex;flex-direction:column;border-radius:9px;overflow:hidden}
+.dp-mos>div{flex:1 1 0;min-height:0;display:flex}
+.dp-mos button{flex:1 1 0;min-height:0;border-radius:0;padding:0;overflow:hidden}
+.dp-mos button:focus-visible{outline-offset:-3px}
+.dp-mos img{display:block;width:100%;height:100%;object-fit:cover}
+.dp-ft{display:flex;align-items:flex-start;gap:14px;padding:14px 8px 18px}
+.dp-ft i{flex:none;font:italic 700 42px/1.1 var(--scr);letter-spacing:-.025em}
+.dp-ft p{flex:1;margin:0;padding:3px 0;text-align:right;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.dp-ft p:empty:before{opacity:.45}
+.dp-tag{display:flex;align-items:center;justify-content:space-between;padding:0 6px 8px;font-size:13px}
+.dp-tag span{border:1px solid #1a1715;border-radius:999px;padding:3px 14px}
+.dp-tag b{font-weight:400;letter-spacing:.3em}
 /* ---------- 開啟動畫 ---------- */
 /* 只放「糰日記」和「my little days」幾個字的小字型，第一格畫面就有正確的字 */
 @font-face{font-family:"splash-zh";font-weight:600;src:url(data:font/woff2;base64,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) format("woff2")}
@@ -774,7 +781,7 @@ let font=null;
 let col=null,assets=null,dbUp=false;
 let cat='diary',mood=null,wx=null,star=0,tpl=null,editingId=null,keepPhoto=null,pendingFile=null,pendingUrl='';
 let letters=ls.get('tt.letters',[]);
-let dumps=ls.get('tt.dumps',[]);
+let dumps=ls.get('tt.dumps',[]),dumpText=ls.get('tt.dumpText',{});
 let view='write',calMonth=today().slice(0,7),dcat='all',bcat='all',openBook=null,seen=ls.get('tt.seen',[]);
 
 const sorted=()=>[...entries].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.created||0)-(b.created||0));
@@ -1293,7 +1300,7 @@ function drawDumps(){
     return `<button type="button" data-dp="week" data-id="${w}" aria-label="${weekName(w)} 的照片，${p.length} 張">${p.length?`<span class="has"><img src="${esc(photoUrl(p[0].photo))}" alt=""><em>${p.length}</em></span>`:'<span>＋</span>'}${weekName(w)}</button>`}).join('')}</div>`;
 }
 const cmts=(p,del)=>(p.notes||[]).map((n,i)=>`<div style="--n:${i}">${mainIcon()}<p><span>${esc(n)}</span>${del?`<button type="button" data-dp="delnote" data-id="${i}" aria-label="刪掉這則留言">✕</button>`:''}</p></div>`).join('');
-function dpFit(){const v=window.visualViewport,z=$('#dp');if(v&&DP?.mode==='photo'){z.style.top=v.offsetTop+'px';z.style.height=v.height+'px'}else z.style.top=z.style.height=''}
+function dpFit(){const v=window.visualViewport,z=$('#dp');if(v&&(DP?.mode==='photo'||DP?.mode==='month')){z.style.top=v.offsetTop+'px';z.style.height=v.height+'px'}else z.style.top=z.style.height=''}
 window.visualViewport?.addEventListener('resize',dpFit);window.visualViewport?.addEventListener('scroll',dpFit);
 function openDp(s){DP=s;document.documentElement.style.overflow='hidden';drawDp()}
 function closeDp(){DP=null;const z=$('#dp');z.hidden=true;z.innerHTML='';dpFit();document.documentElement.style.overflow='';drawDumps();setTimeout(dumpPrompt,350)}
@@ -1313,17 +1320,25 @@ function drawDp(){
     <div class="dp-ed"><button type="button" data-dp="move" data-id="-1"${i?'':' disabled'}>‹ 往前移</button><button type="button" data-dp="delphoto">拿掉這張</button><button type="button" data-dp="move" data-id="1"${i<ps.length-1?'':' disabled'}>往後移 ›</button></div>`;
     const c=z.querySelector('.dp-cm');c.scrollTop=c.scrollHeight;
   }else if(s.mode==='month'){
-    const ws=monthWeeks(s.month);
-    z.innerHTML=`<div class="dp-top"><div><h2>${Number(s.month.slice(5))} 月 dump</h2><small>${s.month.slice(0,4)} · ${monthPics(s.month).length} 張照片</small></div><button type="button" data-dp="playmonth">▶ 播放</button><button type="button" class="x" data-dp="back" aria-label="關閉">✕</button></div>
-    <div class="dp-sc">${ws.map(w=>`<div class="dp-wk"><h3>${weekName(w)}</h3>${dpRows(dumpPics(w)).map(r=>`<div class="dp-row${r.length===1?' one':''}">${r.map(p=>`<button type="button" data-dp="from" data-id="${esc(p.id)}" aria-label="從這張開始播放" style="--ar:${Math.min(2,Math.max(.6,p.w/p.h||.75)).toFixed(3)};--r:${(hash(p.id)%5-2)*.6}deg"><img src="${esc(photoUrl(p.photo))}" alt="">${p.notes?.length?`<span>${esc(p.notes[0])}</span>`:''}</button>`).join('')}</div>`).join('')}</div>`).join('')}</div>`;
+    const m=s.month,ps=monthPics(m);
+    z.innerHTML=`<div class="dp-top"><div><h2>${Number(m.slice(5))} 月 dump</h2><small>${m.slice(0,4)} · ${ps.length} 張照片</small></div><button type="button" data-dp="playmonth">▶ 播放</button><button type="button" class="x" data-dp="back" aria-label="關閉">✕</button></div>
+    <div class="dp-sc"><div class="dp-post"><div class="dp-mos">${dpRows(ps).map(r=>`<div>${r.map(p=>`<button type="button" data-dp="from" data-id="${esc(p.id)}" aria-label="從這張開始播放"><img src="${esc(photoUrl(p.photo))}" alt=""></button>`).join('')}</div>`).join('')}</div>
+    <div class="dp-ft"><i lang="en">${MON[Number(m.slice(5))-1]}</i><p class="edf" id="dp-line" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="給這個月的一句話" data-ph="寫一句話給這個月…">${esc(dumpText[m]?.t||'')}</p></div>
+    <div class="dp-tag"><span>糰糰日記</span><b aria-hidden="true">***</b><span>${m.slice(0,4)}</span></div></div></div>`;
   }else drawStory();
   const q=z.querySelector('.dp-sc');if(q)q.scrollTop=sc;
 }
-/* 拼貼：一排兩三張輪流，照片保持原本的比例 */
+/* 拼貼：依張數決定排幾排，讓每格接近 4:5；除不盡時，後面幾排各多一張、變窄一點，整張還是填滿 */
 function dpRows(ps){
-  const out=[];let i=0;
-  while(i<ps.length){const left=ps.length-i,n=left===4?2:left<=3?(left===3&&!out.length?1:left):out.length%2?3:2;out.push(ps.slice(i,i+n));i+=n}
+  const n=ps.length,R=Math.max(1,Math.round(Math.sqrt(n*1.17))),base=Math.floor(n/R),out=[];
+  for(let k=0,i=0;k<R;k++){const c=base+(k>=R-n%R?1:0);out.push(ps.slice(i,i+c));i+=c}
   return out;
+}
+/* 給這個月的一句話：邊寫邊存 */
+function saveLine(el){
+  const m=DP?.month,t=el.innerText.replace(/\s+/g,' ').trim().slice(0,80);
+  if(!m||t===(dumpText[m]?.t||''))return;
+  dumpText={...dumpText,[m]:{t,updated:Date.now()}};ls.set('tt.dumpText',dumpText);
 }
 /* 限時動態：點右邊下一張、點左邊上一張，進度條跑完也會換下一張，按住會暫停 */
 function drawStory(){
@@ -1396,6 +1411,9 @@ document.addEventListener('click',e=>{const t=e.target.closest?.('[data-dp]');if
 document.addEventListener('submit',e=>{if(e.target.id==='dp-form'){e.preventDefault();addNote().then(()=>$('#dp-note')?.focus())}});
 document.addEventListener('change',e=>{if(e.target.id==='dp-file'&&e.target.files.length)addDumpPhotos(DP.week,[...e.target.files])});
 {const z=$('#dp');let d=null;
+  z.addEventListener('input',e=>{if(e.target.id==='dp-line'){if(!e.target.innerText.trim()&&!e.isComposing)e.target.innerHTML='';saveLine(e.target)}});
+  z.addEventListener('keydown',e=>{if(e.target.id==='dp-line'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.target.blur()}});
+  z.addEventListener('focusout',e=>{if(e.target.id==='dp-line'&&DP?.mode==='month'){saveLine(e.target);e.target.textContent=dumpText[DP.month]?.t||''}});
   const box=()=>z.querySelector('.dp-story');
   z.addEventListener('pointerdown',e=>{if(DP?.mode!=='story'||e.target.closest('button'))return;d={x:e.clientX,y:e.clientY,t:performance.now()};box().classList.add('hold')});
   z.addEventListener('pointerup',e=>{if(!d||DP?.mode!=='story')return;const s=d,dx=e.clientX-s.x,dy=e.clientY-s.y;d=null;box().classList.remove('hold');
@@ -1529,7 +1547,7 @@ async function exportBackup(){
     /* 照片一張一張轉好就收成 Blob，照片很多時才不會一次佔滿記憶體 */
     const parts=[];
     for(const[k,b]of Object.entries(await KV.allImgs()))parts.push(new Blob([(parts.length?',':'')+JSON.stringify(k)+':'+JSON.stringify(await toData(b))]));
-    const out={app:'tuantuan-diary',version:1,exported:new Date().toISOString(),data:{'tt.entries':entries,'tt.covers':covers,'tt.prefs':prefs,'tt.icons':icons,'tt.seen':seen,'tt.letters':letters,'tt.dumps':dumps}};
+    const out={app:'tuantuan-diary',version:1,exported:new Date().toISOString(),data:{'tt.entries':entries,'tt.covers':covers,'tt.prefs':prefs,'tt.icons':icons,'tt.seen':seen,'tt.letters':letters,'tt.dumps':dumps,'tt.dumpText':dumpText}};
     const name=`糰糰日記備份-${today()}.json`,file=new File([JSON.stringify(out).slice(0,-1)+',"images":{',...parts,'}}'],name,{type:'application/json'});
     if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});bkStatus('選「儲存到檔案」就收好了');return}catch(e){if(e?.name==='AbortError'){bkStatus('');return}}}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();
@@ -1556,6 +1574,8 @@ async function importBackup(f){
     for(const w of d['tt.dumps']||[]){const o=hd.get(w.id)||{id:w.id,photos:[]},[a,b]=(w.updated||0)>(o.updated||0)?[w,o]:[o,w],ids=new Set(a.photos.map(p=>p.id)),old=new Set(o.photos.map(p=>p.id));
       nd+=w.photos.filter(p=>!old.has(p.id)).length;hd.set(w.id,{...a,photos:[...a.photos,...b.photos.filter(p=>!ids.has(p.id))]})}
     dumps=[...hd.values()];ls.set('tt.dumps',dumps);
+    for(const[m,x]of Object.entries(d['tt.dumpText']||{}))if((x.updated||0)>(dumpText[m]?.updated||0))dumpText={...dumpText,[m]:x};
+    ls.set('tt.dumpText',dumpText);
     setTouchIcon();drawMoods();renderData();drawIcons();bkStatus(`放回 ${n} 篇日記${nl?`、${nl} 封信`:''}${nd?`、${nd} 張 dump 照片`:''}了`);
   }catch{bkStatus('這個檔案讀不出來，確定是糰糰日記的備份嗎？')}
 }
