@@ -116,6 +116,39 @@ p.edf{min-height:7.6em}
 .cal button{border-radius:12px;min-height:52px;padding:2px;display:grid;justify-items:center;align-content:start;font-size:12px;color:var(--mute)}
 .cal button .ic{width:28px}
 .cal .today{background:var(--acc2);color:var(--ink);font-weight:600}
+/* 重要的日子 */
+.cal button{position:relative}
+.cal .mk{color:var(--acc);width:24px;height:24px;margin-top:2px}
+.cal .ic~.mk{position:absolute;top:1px;right:1px;width:16px;height:16px;margin:0}
+.marks{margin-top:14px;padding:14px 18px}
+.marks>header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.marks h3{font-size:18px}
+.marks>header button{color:var(--acc);font-weight:600;padding:0 4px}
+.marks>p{margin:2px 0 4px;color:var(--mute);font-size:14px}
+.marks .row1{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:start;border-radius:0;border-top:1px solid var(--line);padding:9px 0}
+.marks .row1 .mk{width:36px;height:36px;padding:7px;border-radius:50%;background:var(--acc2);color:var(--acc)}
+.marks .row1 b{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.marks .row1 small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.marks .row1 em{font-style:normal;font-size:14px;color:var(--mute);white-space:nowrap}
+.marks .row1 em.now{color:var(--acc);font-weight:600}
+.marks .more{display:block;width:100%;border-top:1px solid var(--line);border-radius:0;color:var(--mute);font-size:14px}
+.mk-form h3{font-size:20px;margin-bottom:12px}
+.mk-form .chips button{flex:1;justify-content:center}
+.mk-form .when{display:flex;align-items:center;gap:8px}
+.mk-form select{font:inherit;color:inherit;font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 12px}
+.mk-form .say2{min-height:1.65em;margin:8px 0;font-size:14px;color:var(--mute);text-align:center}
+.mk-form .acts button.btn,.mk-pop .acts button.btn{background:var(--ink);color:var(--bg)}
+.mk-pop{text-align:center;position:relative;overflow:hidden}
+.mk-pop .face{position:relative;width:96px;margin:46px auto 14px}
+.mk-pop .hat{position:absolute;left:50%;top:-42px;width:54px;transform:translateX(-50%) rotate(8deg)}
+.mk-pop .bow{position:absolute;left:50%;top:-24px;width:62px;transform:translateX(-50%)}
+.mk-pop h3{font-size:22px;line-height:1.4;overflow-wrap:anywhere;text-wrap:balance}
+.mk-pop h3 small{display:block;font-size:15px;font-weight:400;color:var(--mute)}
+.mk-pop p{margin:4px 0 0;color:var(--mute);font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mk-pop .it+.it{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.mk-pop .acts{margin-top:18px}
+.mk-pop .cf{position:absolute;top:0;width:7px;height:12px;border-radius:2px;animation:mk-fall 1.5s cubic-bezier(.2,.7,.4,1) backwards}
+@keyframes mk-fall{from{transform:translateY(-90px) rotate(-200deg);opacity:0}}
 .list{display:grid;gap:10px;margin-top:14px}
 .ent{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;text-align:start;min-height:0}
 .ent .ic{width:48px}
@@ -726,6 +759,7 @@ window.Splash=(()=>{
   <div class="chips" id="dcats" role="group" aria-label="分類"></div>
   <div class="stats" id="stats"></div>
   <div class="card"><div class="cal" id="cal"></div></div>
+  <div class="card marks" id="marks"></div>
   <div class="list" id="list"></div>
 </section>
 
@@ -1017,7 +1051,7 @@ async function save(ev){
 
 /* ---------- sheet ---------- */
 function openSheet(h){const s=$('#sheet');s.innerHTML=h;s.hidden=false;s.querySelector('button')?.focus()}
-function closeSheet(){$('#sheet').hidden=true;$('#sheet').innerHTML=''}
+function closeSheet(){const next=$('#sheet .mk-pop');$('#sheet').hidden=true;$('#sheet').innerHTML='';if(next)setTimeout(dumpPrompt,350)}
 function showEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;
   openSheet(`<div class="box">${card(e)}<div class="acts"><button data-close>關閉</button><button data-edit="${esc(e.id)}">修改</button><button class="danger" data-del="${esc(e.id)}">刪除</button></div></div>`)}
 function drawIcons(){
@@ -1040,16 +1074,88 @@ function drawDays(){
   $('#mtitle').textContent=`${y} 年 ${m} 月`;
   $('#dcats').innerHTML=catChips(dcat,'data-dcat');
   const list=sorted().filter(e=>e.date.startsWith(calMonth)&&inCat(e,dcat));
-  const byDay={};list.forEach(e=>byDay[e.date]=e);
+  const byDay={};list.forEach(e=>byDay[e.date]=e);drawMarks();
   $('#stats').innerHTML=`<div><b>${list.length}</b><span>這個月幾篇</span></div><div><b>${list.reduce((s,e)=>s+(e.text||'').length,0)}</b><span>寫了多少字</span></div><div><b>${streak()}</b><span>連續天數</span></div>`;
   const first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate(),t=today();
   let h=[...WK].map(w=>`<i>${w}</i>`).join('')+'<span></span>'.repeat(first);
-  for(let d=1;d<=days;d++){const k=`${calMonth}-${pad(d)}`,e=byDay[k];h+=`<button data-day="${k}" class="${k===t?'today':''}" aria-label="${m} 月 ${d} 日${e?'，'+MOODS[e.mood??2].n:''}">${d}${e?icon(e.mood):''}</button>`}
+  for(let d=1;d<=days;d++){const k=`${calMonth}-${pad(d)}`,e=byDay[k],mk=marksOn(k);h+=`<button data-day="${k}" class="${k===t?'today':''}" aria-label="${m} 月 ${d} 日${e?'，'+MOODS[e.mood??2].n:''}${mk.map(x=>'，'+esc(markName(x))).join('')}">${d}${e?icon(e.mood):''}${mk.length?MK[mk[0].type].i:''}</button>`}
   $('#cal').innerHTML=h;
   $('#list').innerHTML=list.length?list.reverse().map(e=>{const u=photoUrl(e.photo),d=parse(e.date),c=CAT[catOf(e)];
     return `<button class="ent" data-show="${esc(e.id)}">${icon(e.mood)}<div><small>${d.getMonth()+1}/${d.getDate()} 星期${WK[d.getDay()]} · ${c.n}</small><h3>${esc(e.title||e.subject||e.place||'無題的一天')}</h3><p>${esc(e.text)}</p></div>${u?`<img src="${esc(u)}" alt="">`:'<span></span>'}</button>`}).join('')
     :`<div class="empty">${icon(2)}<p>這個月還沒有${dcat==='all'?'日記':'「'+CAT[dcat].n+'」'}<br>點日曆上的任何一天就能補寫</p></div>`;
 }
+
+/* ---------- 重要的日子：生日與節日，每年同一天提醒 ---------- */
+const mkSvg=p=>`<svg class="mk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const MK={
+  bday:{n:'生日',fl:'誰的生日？',ph:'例如：媽媽',i:mkSvg('<path d="M4 20.500h16M5.500 20.500V13a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v7.500M5.500 15.500c1.100 1.300 2.200 1.300 3.300 0 1.100 1.300 2.200 1.300 3.200 0 1.100 1.300 2.200 1.300 3.300 0 1.100 1.300 2.100 1.300 3.200 0M12 11V7.500M12 3.200c1.300 1.500 1.300 2.800 0 2.800s-1.300-1.300 0-2.800z"/>')},
+  day:{n:'節日・紀念日',fl:'什麼日子？',ph:'例如：結婚紀念日',i:mkSvg('<path d="M12 3.500l2.500 5.600 6 .6-4.500 4 1.300 6L12 16.600l-5.300 3.100 1.300-6-4.500-4 6-.6z"/>')}};
+let marks=ls.get('tt.marks',[]),markSeen=ls.get('tt.markSeen',{}),marksAll=false,mkEdit=null;
+const markName=x=>x.type==='bday'?x.name+'的生日':x.name;
+const mdText=s=>`${Number(s.slice(0,2))} 月 ${Number(s.slice(3))} 日`;
+/* 2 月 29 日在沒有閏日的那年，改在 2 月 28 日提醒 */
+const markDate=(x,y)=>`${y}-${x.md==='02-29'&&new Date(y,2,0).getDate()<29?'02-28':x.md}`;
+const marksOn=day=>marks.filter(x=>markDate(x,Number(day.slice(0,4)))===day);
+const nextMark=x=>{const t=today(),y=Number(t.slice(0,4)),d=markDate(x,y);return d>=t?d:markDate(x,y+1)};
+function drawMarks(){
+  const t=today(),l=marks.map(x=>({x,d:nextMark(x)})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),show=marksAll?l:l.slice(0,3);
+  $('#marks').innerHTML=`<header><h3>重要的日子</h3><button type="button" data-mk="new">＋ 新增</button></header>${l.length?show.map(({x,d})=>{const n=Math.round((parse(d)-parse(t))/DAY);
+    return `<button type="button" class="row1" data-mk="edit" data-id="${esc(x.id)}">${MK[x.type].i}<span><b>${esc(markName(x))}</b><small>${mdText(x.md)}${x.memo?' · '+esc(x.memo):''}</small></span><em${n?'':' class="now"'}>${n===0?'就是今天':n===1?'明天':`還有 ${n} 天`}</em></button>`}).join('')+(l.length>3?`<button type="button" class="more" data-mk="all">${marksAll?'收起來':`看全部 ${l.length} 個`}</button>`:'')
+    :'<p>記下生日和節日，每年到了那天，打開日記就會提醒你</p>'}`;
+}
+const monthDays=m=>new Date(2024,m,0).getDate();
+const opts=(n,cur)=>Array.from({length:n},(_,i)=>`<option value="${i+1}"${i+1===cur?' selected':''}>${i+1}</option>`).join('');
+function openMark(id){
+  const x=marks.find(v=>v.id===id),[m,d]=(x?.md||today().slice(5)).split('-').map(Number);mkEdit={id:x?.id||null,type:x?.type||'bday'};
+  openSheet(`<div class="box"><form class="panel mk-form" id="mk-form" autocomplete="off"><h3>${x?'修改這個日子':'新增重要的日子'}</h3>
+    <div class="chips" role="group" aria-label="種類">${Object.entries(MK).map(([k,v])=>`<button type="button" data-mk="type" data-id="${k}">${v.n}</button>`).join('')}</div>
+    <label class="lbl" for="mk-name" id="mk-lbl"></label><input type="text" id="mk-name" maxlength="20" value="${esc(x?.name||'')}">
+    <span class="lbl">每年的哪一天？</span><div class="when"><select id="mk-m" aria-label="月">${opts(12,m)}</select>月<select id="mk-d" aria-label="日">${opts(monthDays(m),d)}</select>日</div>
+    <label class="lbl" for="mk-memo">備忘（可不填，當天會一起跳出來）</label><input type="text" id="mk-memo" maxlength="60" placeholder="例如：記得訂蛋糕" value="${esc(x?.memo||'')}">
+    <p class="say2" id="mk-say" role="status"></p>
+    <div class="acts"><button type="submit" class="btn">存起來</button><button type="button" data-close>取消</button>${x?'<button type="button" class="danger" data-mk="del">刪除</button>':''}</div></form></div>`);
+  markType(mkEdit.type);
+}
+function markType(k){
+  mkEdit.type=k;document.querySelectorAll('#mk-form [data-mk=type]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===k));
+  $('#mk-lbl').textContent=MK[k].fl;$('#mk-name').placeholder=MK[k].ph;markSay();
+}
+function markForm(){
+  let name=$('#mk-name').value.trim();if(mkEdit.type==='bday')name=name.replace(/\s*的?生日$/,'');
+  return{type:mkEdit.type,name,md:pad($('#mk-m').value)+'-'+pad($('#mk-d').value),memo:$('#mk-memo').value.trim()};
+}
+function markSay(){const x=markForm();$('#mk-say').textContent=x.name?`到時候會說：今天 ${mdText(x.md)}是${markName(x)}`:''}
+async function putMarks(next){const old=marks;marks=next;if(await ls.set('tt.marks',marks)){closeSheet();drawDays();return}marks=old;$('#mk-say').textContent='沒有存成功，再試一次'}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-mk]');if(!b)return;const a=b.dataset.mk;
+  if(a==='new')openMark();
+  else if(a==='edit')openMark(b.dataset.id);
+  else if(a==='all'){marksAll=!marksAll;drawMarks()}
+  else if(a==='type')markType(b.dataset.id);
+  else if(a==='del'){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='再按一次刪除';return}putMarks(marks.filter(x=>x.id!==mkEdit.id))}
+});
+document.addEventListener('input',ev=>{
+  if(!ev.target.closest('#mk-form'))return;
+  if(ev.target.id==='mk-m'){const n=monthDays(Number(ev.target.value));$('#mk-d').innerHTML=opts(n,Math.min(n,Number($('#mk-d').value)))}
+  markSay();
+});
+document.addEventListener('submit',ev=>{
+  if(ev.target.id!=='mk-form')return;ev.preventDefault();
+  const x=markForm();if(!x.name){$('#mk-say').textContent=mkEdit.type==='bday'?'先寫是誰的生日':'先寫是什麼日子';$('#mk-name').focus();return}
+  const id=mkEdit.id||newId();putMarks(marks.filter(v=>v.id!==id).concat({...x,id,updated:Date.now()}));
+});
+/* 當天第一次打開時跳出來；同一天有好幾個就放在同一張 */
+function markPrompt(){
+  const t=today(),l=marksOn(t),done=markSeen.day===t?markSeen.ids:[];
+  if(!l.some(x=>!done.includes(x.id)))return false;
+  markSeen={day:t,ids:l.map(x=>x.id)};ls.set('tt.markSeen',markSeen);
+  const HAT='<svg class="hat" viewBox="0 0 54 60" aria-hidden="true"><path d="M27 9L7 54q20 7 40 0z" fill="#f2b8c2" stroke="#6b6470" stroke-width="1.500" stroke-linejoin="round"/><path d="M20.500 24l14.500 3M14.500 37.500l25.500 4" stroke="#fffdf8" stroke-width="4"/><circle cx="27" cy="9" r="6.500" fill="#f7df8c" stroke="#6b6470" stroke-width="1.500"/></svg>';
+  const conf=Array.from({length:16},(_,i)=>`<i class="cf" style="left:${4+i*6}%;margin-top:${10+i*29%83}px;rotate:${i*53%180}deg;background:${MCOL[i*5%12]};animation-delay:${i*7%10*.05}s"></i>`).join('');
+  openSheet(`<div class="box"><div class="panel mk-pop">${conf}<div class="face">${mainIcon()}${l.some(x=>x.type==='bday')?HAT:BOW}</div>${l.map((x,i)=>`<div class="it"><h3>${i?'':`<small>今天 ${mdText(t.slice(5))}</small>`}${i?'也':''}是${esc(markName(x))}</h3>${x.memo?`<p>${esc(x.memo)}</p>`:''}</div>`).join('')}<div class="acts"><button type="button" class="btn" data-close>知道了</button></div></div></div>`);
+  return true;
+}
+let drawnDay=today();
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&drawnDay!==today()){drawnDay=today();drawDays()}});
 
 /* ---------- books ---------- */
 const SAMPLE=[{id:'s1',cat:'diary',mood:0,weather:0,title:'第一杯熱可可',text:'下班路上經過新開的小店，買了一杯熱可可。\n捧在手心暖暖的，覺得今天也值得被記住。'},{id:'s2',cat:'movie',mood:1,weather:2,title:'下雨天的電影院',subject:'晚安，小鎮',stars:4,text:'窩在最後一排看完，\n片尾曲響起的時候外面的雨也停了。'},{id:'s3',cat:'travel',mood:1,weather:4,title:'海邊的風',place:'花蓮 七星潭',text:'石頭被浪推來推去的聲音好好聽，\n撿了一顆圓圓的小石頭帶回家。'}];
@@ -1659,6 +1765,7 @@ addEventListener('keydown',e=>{if(!DP)return;if(e.key==='Escape')DPA.back();else
 function dumpPrompt(){
   if($('#splash')){setTimeout(dumpPrompt,250);return}
   if(document.visibilityState==='hidden'||DP||['#sheet','#th-ani','#dz','#reader'].some(q=>!$(q).hidden)||document.activeElement?.matches('input,textarea,[contenteditable]'))return;
+  if(markPrompt())return; // 生日、節日先跳，關掉後才輪到 dump
   const t=today(),w=dueWeek(),n=dumpPics(w).length,open=dumpSeen.skip!==w&&!(n&&dumpSeen.week===w);
   if(open&&!(dumpSeen.week===w&&dumpSeen.day===t)){
     dumpSeen={...dumpSeen,week:w,day:t};ls.set('tt.dumpSeen',dumpSeen);
@@ -1779,7 +1886,7 @@ async function exportBackup(){
     /* 照片一張一張轉好就收成 Blob，照片很多時才不會一次佔滿記憶體 */
     const parts=[];
     for(const[k,b]of Object.entries(await KV.allImgs()))parts.push(new Blob([(parts.length?',':'')+JSON.stringify(k)+':'+JSON.stringify(await toData(b))]));
-    const out={app:'tuantuan-diary',version:1,exported:new Date().toISOString(),data:{'tt.entries':entries,'tt.covers':covers,'tt.prefs':prefs,'tt.icons':icons,'tt.seen':seen,'tt.letters':letters,'tt.dumps':dumps,'tt.dumpText':dumpText}};
+    const out={app:'tuantuan-diary',version:1,exported:new Date().toISOString(),data:{'tt.entries':entries,'tt.covers':covers,'tt.prefs':prefs,'tt.icons':icons,'tt.seen':seen,'tt.letters':letters,'tt.dumps':dumps,'tt.dumpText':dumpText,'tt.marks':marks}};
     const name=`糰糰日記備份-${today()}.json`,file=new File([JSON.stringify(out).slice(0,-1)+',"images":{',...parts,'}}'],name,{type:'application/json'});
     if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});bkStatus('選「儲存到檔案」就收好了');return}catch(e){if(e?.name==='AbortError'){bkStatus('');return}}}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();
@@ -1808,7 +1915,10 @@ async function importBackup(f){
     dumps=[...hd.values()];ls.set('tt.dumps',dumps);
     for(const[m,x]of Object.entries(d['tt.dumpText']||{}))if((x.updated||0)>(dumpText[m]?.updated||0))dumpText={...dumpText,[m]:x};
     ls.set('tt.dumpText',dumpText);drawDumps();
-    setTouchIcon();drawMoods();renderData();drawIcons();bkStatus(`放回 ${n} 篇日記${nl?`、${nl} 封信`:''}${nd?`、${nd} 張 dump 照片`:''}了`);
+    const hm=new Map(marks.map(x=>[x.id,x]));let nm=0;
+    for(const x of d['tt.marks']||[]){const o=hm.get(x.id);if(MK[x.type]&&(!o||(x.updated||0)>(o.updated||0))){hm.set(x.id,x);nm++}}
+    marks=[...hm.values()];ls.set('tt.marks',marks);
+    setTouchIcon();drawMoods();renderData();drawIcons();bkStatus(`放回 ${n} 篇日記${nl?`、${nl} 封信`:''}${nd?`、${nd} 張 dump 照片`:''}${nm?`、${nm} 個重要的日子`:''}了`);
   }catch{bkStatus('這個檔案讀不出來，確定是糰糰日記的備份嗎？')}
 }
 document.addEventListener('click',ev=>{if(ev.target.closest?.('#bkExport'))exportBackup()});
