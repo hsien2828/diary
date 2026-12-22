@@ -482,9 +482,8 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 @keyframes dp-in{from{opacity:0;transform:translateY(14px)}}
 /* 月拼貼：一張白色的海報，照片無縫排滿，下面是月份和一句話 */
 .dp-post{background:#fff;color:#1a1715;border-radius:14px;padding:8px;max-width:430px!important;box-shadow:0 10px 28px -14px rgba(40,25,10,.5)}
-.dp-mos{aspect-ratio:.675;display:flex;flex-direction:column;border-radius:9px;overflow:hidden}
-.dp-mos>div{flex:1 1 0;min-height:0;display:flex}
-.dp-mos button{flex:1 1 0;min-height:0;border-radius:0;padding:0;overflow:hidden}
+.dp-mos{display:grid;border-radius:9px;overflow:hidden}
+.dp-mos button{aspect-ratio:4/5;min-height:0;border-radius:0;padding:0;overflow:hidden}
 .dp-mos button:focus-visible{outline-offset:-3px}
 .dp-mos img{display:block;width:100%;height:100%;object-fit:cover}
 .dp-ft{display:flex;align-items:flex-start;gap:14px;padding:14px 8px 18px}
@@ -1322,17 +1321,17 @@ function drawDp(){
   }else if(s.mode==='month'){
     const m=s.month,ps=monthPics(m);
     z.innerHTML=`<div class="dp-top"><div><h2>${Number(m.slice(5))} 月 dump</h2><small>${m.slice(0,4)} · ${ps.length} 張照片</small></div><button type="button" data-dp="playmonth">▶ 播放</button><button type="button" class="x" data-dp="back" aria-label="關閉">✕</button></div>
-    <div class="dp-sc"><div class="dp-post"><div class="dp-mos">${dpRows(ps).map(r=>`<div>${r.map(p=>`<button type="button" data-dp="from" data-id="${esc(p.id)}" aria-label="從這張開始播放"><img src="${esc(photoUrl(p.photo))}" alt=""></button>`).join('')}</div>`).join('')}</div>
+    <div class="dp-sc"><div class="dp-post"><div class="dp-mos" style="grid-template-columns:repeat(${dpCols(ps.length)},minmax(0,1fr))">${ps.map(p=>`<button type="button" data-dp="from" data-id="${esc(p.id)}" aria-label="從這張開始播放"><img src="${esc(photoUrl(p.photo))}" alt=""></button>`).join('')}</div>
     <div class="dp-ft"><i lang="en">${MON[Number(m.slice(5))-1]}</i><p class="edf" id="dp-line" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="給這個月的一句話" data-ph="寫一句話給這個月…">${esc(dumpText[m]?.t||'')}</p></div>
-    <div class="dp-tag"><span>糰糰日記</span><b aria-hidden="true">***</b><span>${m.slice(0,4)}</span></div></div></div>`;
+    <div class="dp-tag"><span>@Johnna28</span><b aria-hidden="true">***</b><span>${m.slice(0,4)}</span></div></div></div>`;
   }else drawStory();
   const q=z.querySelector('.dp-sc');if(q)q.scrollTop=sc;
 }
-/* 拼貼：依張數決定排幾排，讓每格接近 4:5；除不盡時，後面幾排各多一張、變窄一點，整張還是填滿 */
-function dpRows(ps){
-  const n=ps.length,R=Math.max(1,Math.round(Math.sqrt(n*1.17))),base=Math.floor(n/R),out=[];
-  for(let k=0,i=0;k<R;k++){const c=base+(k>=R-n%R?1:0);out.push(ps.slice(i,i+c));i+=c}
-  return out;
+/* 拼貼每格都一樣大（4:5）。依張數挑一排幾張：最後一排盡量少空格，整張接近直式海報的比例 */
+function dpCols(n){
+  let best=1,low=Infinity;
+  for(let c=1;c<=n;c++){const R=Math.ceil(n/c),a=.8*c/R,v=(c*R-n)/n+Math.abs(Math.log(a/.7));if((a>=.53||n===1)&&v<low){low=v;best=c}}
+  return best;
 }
 /* 給這個月的一句話：邊寫邊存 */
 function saveLine(el){
