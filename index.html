@@ -482,10 +482,12 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .th-open{position:relative;margin:26px 0 16px;padding-bottom:32%}
 .th-open .bk0,.th-open .fr0,.th-open .fp{position:absolute;left:0;right:0;pointer-events:none}
 .th-open .bk0,.th-open .fr0{bottom:0;aspect-ratio:3/2}
-.th-open .bk0{background:url(img/back.webp) 0 0/100% 100%}
-.th-open .fr0{background:var(--fr) 0 0/100% 100%;z-index:2;filter:drop-shadow(0 10px 10px rgba(40,30,45,.28))}
+.th-open img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.th-open .fr0{z-index:2;filter:drop-shadow(0 10px 10px rgba(40,30,45,.28))}
 .th-open .fp{bottom:0;padding-bottom:66.67%}
-.th-open .fp:before{content:"";position:absolute;left:0;right:0;bottom:100%;aspect-ratio:900/420;background:url(img/flapin.webp) 0 0/100% 100%;transform:scaleY(-1)}
+.th-open .fp img{inset:auto 0 100%;height:auto;aspect-ratio:900/420;transform:scaleY(-1)}
+/* 圖和字都好了才一起出現 */
+#v-tree{transition:opacity .18s}#v-tree.th-wait{opacity:0;transition:none}
 .th-open .th-paper{z-index:1;margin:0 5.5%;padding-bottom:26%;box-shadow:0 2px 10px rgba(50,35,45,.32)}
 .th-env{position:relative;width:290px;height:193px;margin-top:120px;filter:drop-shadow(0 12px 12px rgba(30,40,80,.35))}
 .th-env>*{position:absolute}
@@ -732,10 +734,10 @@ window.Splash=(()=>{
     <div id="th-tree" aria-hidden="true"></div>
   </div>
   <form id="th-form" autocomplete="off">
-    <div class="th-open a"><div class="fp"></div><div class="bk0"></div><div class="th-paper">
+    <div class="th-open a"><div class="fp"><img alt="" decoding="sync" data-src="img/flapin.webp"></div><div class="bk0"><img alt="" decoding="sync" data-src="img/back.webp"></div><div class="th-paper">
       <div class="hd"><b>親愛的小樹洞：</b><span id="th-date"></span></div>
       <textarea id="th-text" maxlength="5000" aria-label="信的內容" placeholder="今天想跟你說…"></textarea>
-    </div><div class="fr0"></div></div>
+    </div><div class="fr0"><img alt="" decoding="sync" data-src="img/front-a.webp"></div></div>
     <div class="th-go"><button type="submit" class="btn" id="th-send">裝進信封，寄出去</button><span id="th-status" role="status"></span></div>
   </form>
   <div id="th-letters"></div>
@@ -1410,7 +1412,7 @@ function route(){
 /* ---------- 小樹洞 ---------- */
 const DAY=864e5;
 const KIND=l=>'abc'[hash(l.id)%3];
-const TREE='<img src="img/tree.webp" alt="" width="900" height="1000">';
+const TREE='<img src="img/tree.webp" alt="" decoding="sync" width="900" height="1000">';
 /* 只在這一頁比對，不會因此提早讀信；命中時在寄出畫面多放求助電話 */
 const HARD=/想死|不想活|活不下去|自殺|自杀|輕生|自殘|自残|傷害自己|伤害自己|割腕|結束(自己的?)?生命|結束自己|消失算了|suicid|kill myself|end my life|want to die|self.?harm/i;
 const thDate=t=>{const d=new Date(t);return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())}`};
@@ -1419,11 +1421,23 @@ const arrived=l=>!!l.reply&&isDue(l);
 function whenText(t){const d=new Date(t),n=new Date(),k=Math.round((parse(ymd(d))-parse(ymd(n)))/DAY),h=d.getHours();
   return `${k<=0?'今天':k===1?'明天':`${d.getMonth()+1}/${d.getDate()}`}${h<5?'凌晨':h<11?'早上':h<13?'中午':h<18?'下午':'晚上'} ${h%12||12}:${pad(d.getMinutes())}`}
 function thGrow(){const t=$('#th-text');t.style.height='auto';t.style.height=Math.max(192,Math.ceil(t.scrollHeight/32)*32)+'px'}
+/* 打開 App 之後先在背景把這一頁的圖和字準備好；還沒好就點進來，等到齊了（最多 1.2 秒）再一起顯示 */
+let treeWarm=null,treeReady=false;const treeImgs=[];
+function warmTree(){
+  if(treeWarm)return treeWarm;
+  $('#th-tree').innerHTML=TREE;
+  document.querySelectorAll('#v-tree img[data-src]').forEach(i=>{i.src=i.dataset.src;i.removeAttribute('data-src')});
+  for(const n of['flap-a','flap-b','flap-c','front-b','front-c','seal']){const i=new Image();i.src=`img/${n}.webp`;treeImgs.push(i)}
+  const fonts=[...document.querySelectorAll('#v-tree h1,#v-tree p,#v-tree b,#v-tree textarea,#v-tree button')].map(x=>{const c=getComputedStyle(x);
+    return document.fonts.load(`${c.fontWeight} ${c.fontSize} ${c.fontFamily}`,x.placeholder||x.textContent)});
+  return treeWarm=Promise.allSettled([...document.querySelectorAll('#v-tree img'),...treeImgs].map(i=>i.decode()).concat(fonts)).then(()=>{treeReady=true;new Image().src='img/blue.webp'});
+}
+if(document.readyState==='complete')setTimeout(warmTree,600);else addEventListener('load',()=>setTimeout(warmTree,600));
 function drawTree(){
-  if(!$('#th-tree').innerHTML)$('#th-tree').innerHTML=TREE;
+  const warm=warmTree(),sec=$('#v-tree');
+  if(!treeReady){sec.classList.add('th-wait');Promise.race([warm,new Promise(r=>setTimeout(r,1200))]).then(()=>sec.classList.remove('th-wait'))}
   $('#th-date').textContent=thDate(Date.now());$('#v-tree .th-paper').style.setProperty('--serif',fontOf(prefs.font||'serif'));
   thGrow();drawLetters();
-  for(const n of['blue','flap-a','flap-b','flap-c','front-b','front-c','seal'])new Image().src=`img/${n}.webp`;
 }
 function drawLetters(){
   const news=letters.filter(l=>isDue(l)&&!l.read),tab=$('.tabs a[data-v=tree]');
