@@ -1333,13 +1333,13 @@ function drawDp(){
   if(s.mode==='week'){
     const ps=dumpPics(s.week);
     z.innerHTML=`<div class="dp-top"><div><h2>這一週的 dump</h2><small>${weekName(s.week)}</small></div>${ps.length?'<button type="button" data-dp="playweek">▶ 播放</button>':''}<button type="button" data-dp="back">完成</button></div>
-    <div class="dp-sc"><p class="dp-tip">${ps.length?'點照片可以加超嗨留言、換順序或拿掉':'從相簿一次多選一些也沒關係，糰糰會看拍照日期，只留這一週的給你挑'}</p><div class="dp-grid">${ps.map(p=>`<button type="button" data-dp="photo" data-id="${esc(p.id)}" aria-label="編輯這張照片"><img src="${esc(photoUrl(p.photo))}" alt="">${p.notes?.length?`<em>${esc(p.notes[0])}</em>`:''}</button>`).join('')}${ps.length<DUMP_MAX?`<label><input type="file" id="dp-file" accept="image/*" multiple><b>＋</b>挑照片</label>`:''}</div><p class="dp-st" id="dp-st" role="status">${esc(s.msg||'')}</p></div>`;
+    <div class="dp-sc"><p class="dp-tip">${ps.length?'點照片可以加留言、換順序或拿掉':'從相簿一次多選一些也沒關係，糰糰會看拍照日期，只留這一週的給你挑'}</p><div class="dp-grid">${ps.map(p=>`<button type="button" data-dp="photo" data-id="${esc(p.id)}" aria-label="編輯這張照片"><img src="${esc(photoUrl(p.photo))}" alt="">${p.notes?.length?`<em>${esc(p.notes[0])}</em>`:''}</button>`).join('')}${ps.length<DUMP_MAX?`<label><input type="file" id="dp-file" accept="image/*" multiple><b>＋</b>挑照片</label>`:''}</div><p class="dp-st" id="dp-st" role="status">${esc(s.msg||'')}</p></div>`;
   }else if(s.mode==='sort'){z.innerHTML=sortView(s)}
   else if(s.mode==='photo'){
     const ps=dumpPics(s.week),i=ps.findIndex(p=>p.id===s.id),p=ps[i];if(!p)return dpBack();
     z.innerHTML=`<div class="dp-top"><div><small style="color:inherit">${i+1} / ${ps.length}</small></div><button type="button" data-dp="back">完成</button></div>
     <div class="dp-ph"><img src="${esc(photoUrl(p.photo))}" alt=""><div class="dp-cm">${cmts(p,true)}</div></div>
-    <form class="dp-in" id="dp-form" autocomplete="off"><input type="text" id="dp-note" maxlength="100" enterkeyhint="send" aria-label="超嗨留言" placeholder="加一則超嗨留言…"><button type="submit">送出</button></form>
+    <form class="dp-in" id="dp-form" autocomplete="off"><input type="text" id="dp-note" maxlength="100" enterkeyhint="send" aria-label="留言" placeholder="加一則留言…"><button type="submit">送出</button></form>
     <div class="dp-ed"><button type="button" data-dp="move" data-id="-1"${i?'':' disabled'}>‹ 往前移</button><button type="button" data-dp="delphoto">拿掉這張</button><button type="button" data-dp="move" data-id="1"${i<ps.length-1?'':' disabled'}>往後移 ›</button></div>`;
     const c=z.querySelector('.dp-cm');c.scrollTop=c.scrollHeight;
   }else if(s.mode==='month'){
