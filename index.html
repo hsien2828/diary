@@ -999,7 +999,7 @@ function showLetter(id,err=''){
   const l=letters.find(x=>x.id===id);if(!l)return;const ok=arrived(l);
   if(ok&&!l.read){l.read=Date.now();ls.set('tt.letters',letters);drawLetters()}
   const mine=paper('親愛的小樹洞：',thDate(l.sent),l.text,'',l.font);
-  const top=ok?paper('給你的回信',thDate(l.replied||l.due),l.reply,'小樹洞',l.font)+say('你寄出的信')
+  const top=ok?say('你寄出的信')
     :isDue(l)?`<div class="th-get"><b>${l.asked?'回信在 Claude 那邊':'可以收回信了'}</b>
       <a class="btn" href="${MAILBOX}" target="_blank" rel="noopener" data-ask="${esc(id)}">到 Claude 收回信</a>
       <p role="status">${err?esc(err):'信會先幫你複製好，再打開 Claude。在那邊點兩下框框，選「貼上」，就會開始寫回信。'}</p>
@@ -1007,7 +1007,7 @@ function showLetter(id,err=''){
       <p>想把回信留在糰糰，在 Claude 按「複製回信」，回來再按這裡。</p>
       <div id="th-paste" hidden><textarea id="th-manual" aria-label="貼上回信" placeholder="長按這裡，貼上回信"></textarea><button type="button" class="btn" data-manual="${esc(id)}">放進信封</button></div></div>`
     :say(`信已經寄到了，${whenText(l.due)} 之後回來收回信`);
-  openSheet(`<div class="box">${top}${mine}<div class="acts"><button data-close>關閉</button><button class="danger" data-delletter="${esc(l.id)}">刪除</button></div></div>`);
+  openSheet(`<div class="box">${top}${mine}${ok?paper('給你的回信',thDate(l.replied||l.due),l.reply,'小樹洞',l.font):''}<div class="acts"><button data-close>關閉</button><button class="danger" data-delletter="${esc(l.id)}">刪除</button></div></div>`);
   $('#sheet').scrollTop=0;
 }
 /* 回信在 Claude 上的私人信箱寫：信用剪貼板帶過去（不放在網址裡），那一頁認得第一行的編號 */
