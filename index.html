@@ -441,6 +441,8 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .sample{font-size:13px;color:var(--mute);margin:0 0 8px}
 /* bottom nav */
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:5}
+/* 手機打字時鍵盤會把選單頂上來擋住字，先收起來 */
+@media(pointer:coarse){html.typing .tabs{visibility:hidden}}
 .tabs a{flex:1;max-width:160px;display:grid;justify-items:center;color:var(--mute);text-decoration:none;font-size:13px;padding:4px;border-radius:14px;min-height:52px}
 .tabs svg{width:24px;height:24px}
 .tabs a[aria-current=page]{color:var(--ink);background:var(--acc2);font-weight:600}
@@ -457,6 +459,7 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .th-paper p.tx{margin:0;font-size:16px;line-height:32px;white-space:pre-line;overflow-wrap:anywhere}
 #th-text,.th-paper p.tx{background:repeating-linear-gradient(transparent 0 31px,#e7dbc6 31px 32px) local}
 #th-text{display:block;width:100%;min-height:192px;border:0;border-radius:0;padding:0;font-size:16px;line-height:32px;resize:none;overflow:hidden;color:inherit;outline:none!important;-webkit-user-select:text;user-select:text}
+.th-open #th-text{margin-bottom:28px} /* 最後一行不要被信封蓋到 */
 #th-text::placeholder{color:#a89a86}
 .th-go{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 #th-status{font-size:14px;color:var(--mute)}
@@ -731,7 +734,7 @@ window.Splash=(()=>{
 
 <section id="v-tree" class="wrap" hidden>
   <div class="hero th-hero">
-    <div><h1>小樹洞</h1><p>把想說的話寫成一封信，裝進信封寄給我。過一天，我會回信給你。</p></div>
+    <div><h1>小樹洞</h1><p>把想說的話寫成一封信，裝進信封寄給我。過半天，我會回信給你。</p></div>
     <div id="th-tree" aria-hidden="true"></div>
   </div>
   <form id="th-form" autocomplete="off">
@@ -949,7 +952,9 @@ let prefs=ls.get('tt.prefs',{});
 let font=null;
 let col=null,assets=null,dbUp=false;
 let cat='diary',mood=null,wx=null,star=0,tpl=null,editingId=null,keepPhoto=null,pendingFile=null,pendingUrl='';
-let letters=ls.get('tt.letters',[]);
+/* 寄出後 12 小時收得到回信。以前寄的信是等 24 小時，還沒回的也一起提早 */
+const TH_WAIT=432e5,sooner=l=>!l.reply&&l.due-l.sent===2*TH_WAIT?{...l,due:l.sent+TH_WAIT}:l;
+let letters=ls.get('tt.letters',[]).map(sooner);
 let dumps=ls.get('tt.dumps',[]),dumpText=ls.get('tt.dumpText',{});
 let view='write',calMonth=today().slice(0,7),dcat='all',bcat='all',openBook=null,seen=ls.get('tt.seen',[]);
 
@@ -1421,7 +1426,8 @@ const isDue=l=>Date.now()>=l.due;
 const arrived=l=>!!l.reply&&isDue(l);
 function whenText(t){const d=new Date(t),n=new Date(),k=Math.round((parse(ymd(d))-parse(ymd(n)))/DAY),h=d.getHours();
   return `${k<=0?'今天':k===1?'明天':`${d.getMonth()+1}/${d.getDate()}`}${h<5?'凌晨':h<11?'早上':h<13?'中午':h<18?'下午':'晚上'} ${h%12||12}:${pad(d.getMinutes())}`}
-function thGrow(){const t=$('#th-text');t.style.height='auto';t.style.height=Math.max(192,Math.ceil(t.scrollHeight/32)*32)+'px'}
+/* 量高度時先撐住信紙，不然整頁會瞬間變短，畫面就跳走、看不到正在打的那一行 */
+function thGrow(){const t=$('#th-text'),w=t.parentElement;w.style.minHeight=w.offsetHeight+'px';t.style.height='auto';t.style.height=Math.max(192,Math.ceil(t.scrollHeight/32)*32)+'px';w.style.minHeight=''}
 /* 打開 App 之後先在背景把這一頁的圖和字準備好；還沒好就點進來，等到齊了（最多 1.2 秒）再一起顯示 */
 let treeWarm=null,treeReady=false;const treeImgs=[];
 function warmTree(){
@@ -1497,7 +1503,7 @@ async function sendLetter(ev){
   ev.preventDefault();const t=$('#th-text'),text=t.value.trim();
   if(!text){$('#th-status').textContent='先寫一點點什麼吧';t.focus();return}
   const btn=$('#th-send');btn.disabled=true;$('#th-status').textContent='';
-  const now=Date.now(),l={id:newId(),text,font:prefs.font||'serif',sent:now,due:now+DAY};
+  const now=Date.now(),l={id:newId(),text,font:prefs.font||'serif',sent:now,due:now+TH_WAIT};
   const ok=await ls.set('tt.letters',letters.concat(l));
   if(!ok){ls.set('tt.letters',letters);$('#th-status').textContent='沒寄成功，再按一次試試（寫的內容還在）';btn.disabled=false;return}
   letters=letters.concat(l);t.value='';t.blur();thDraft();
@@ -1509,7 +1515,7 @@ async function mailAnim(l){
   const z=$('#th-ani'),slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
   const cx=`<div class="cx" style="--serif:${fontOf(l.font).replace(/"/g,"'")}">親愛的小樹洞：\n${esc(l.text.slice(0,400))}</div>`;
   const pn=(c,y)=>`<div class="pn ${c}"><div>${cx.replace('style="',`style="top:-${y}px;`)}</div><div></div></div>`;
-  z.innerHTML=`<div class="tree">${TREE}</div><div class="th-env ${KIND(l)}"><div class="bk0"></div><div class="fp"></div><div class="ltr">${pn('a',0)}${pn('b',100)}${pn('c',200)}</div><div class="fr0"></div><div class="th-seal"></div></div><div class="msg"><h2>寄出去了</h2><p>${whenText(l.due)} 之後，打開小樹洞就能收回信</p>${hard?'<p class="care">我有點擔心你。這封信要明天才會有回信，如果現在很難受，請先打 <a href="tel:1925">1925</a> 安心專線，24 小時都有人陪你說話。有立即危險請打 <a href="tel:119">119</a>。</p>':''}<button type="button" class="btn" id="th-done">好</button></div>`;
+  z.innerHTML=`<div class="tree">${TREE}</div><div class="th-env ${KIND(l)}"><div class="bk0"></div><div class="fp"></div><div class="ltr">${pn('a',0)}${pn('b',100)}${pn('c',200)}</div><div class="fr0"></div><div class="th-seal"></div></div><div class="msg"><h2>寄出去了</h2><p>${whenText(l.due)} 之後，打開小樹洞就能收回信</p>${hard?'<p class="care">我有點擔心你。這封信要等 12 小時才會有回信，如果現在很難受，請先打 <a href="tel:1925">1925</a> 安心專線，24 小時都有人陪你說話。有立即危險請打 <a href="tel:119">119</a>。</p>':''}<button type="button" class="btn" id="th-done">好</button></div>`;
   z.hidden=false;document.documentElement.style.overflow='hidden';
   const q=s=>z.querySelector(s),env=q('.th-env'),P='perspective(700px) ';
   const an=(el,kf,ms,easing='cubic-bezier(.45,.05,.3,1)')=>{if(!slow){const k=kf[kf.length-1];Object.assign(el.style,k);return Promise.resolve()}
@@ -1877,6 +1883,10 @@ document.addEventListener('change',async ev=>{
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 addEventListener('hashchange',route);
+/* 正在打字（會叫出鍵盤的欄位）時收起下面的選單，鍵盤收好才放回來 */
+{const typing=el=>!!el?.matches?.('textarea,[contenteditable]:not([contenteditable=false]),input:not([type=date],[type=file],[type=checkbox],[type=radio],[type=range],[type=color],[type=button])'),mark=()=>document.documentElement.classList.toggle('typing',typing(document.activeElement));let t;
+  document.addEventListener('focusin',()=>{clearTimeout(t);mark()});
+  document.addEventListener('focusout',()=>{clearTimeout(t);t=setTimeout(mark,250)})}
 renderData();drawLetters();route();
 
 /* ---------- on-device storage & backup ---------- */
@@ -1930,7 +1940,7 @@ async function importBackup(f){
     seen=[...new Set([...seen,...(d['tt.seen']||[])])];ls.set('tt.seen',seen);
     const hl=new Map(letters.map(l=>[l.id,l]));let nl=0;
     for(const l of d['tt.letters']||[]){const o=hl.get(l.id);if(!o||(l.reply&&!o.reply)){hl.set(l.id,l);nl++}}
-    letters=[...hl.values()];ls.set('tt.letters',letters);drawLetters();
+    letters=[...hl.values()].map(sooner);ls.set('tt.letters',letters);drawLetters();
     /* 同一週兩邊都有時，照片合在一起；同一張以比較新的那一週為準 */
     const hd=new Map(dumps.map(x=>[x.id,x]));let nd=0;
     for(const w of d['tt.dumps']||[]){const o=hd.get(w.id)||{id:w.id,photos:[]},[a,b]=(w.updated||0)>(o.updated||0)?[w,o]:[o,w],ids=new Set(a.photos.map(p=>p.id)),old=new Set(o.photos.map(p=>p.id));
