@@ -405,17 +405,14 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .th-ani .care{font-size:15px;background:#fffaf0;color:#3b332c!important;border-radius:14px;padding:10px 14px;text-align:start;text-shadow:none!important}
 .th-ani .msg .care a{color:inherit;font-weight:600}
 /* ---------- 照片 dump：每週挑照片、每月回顧 ---------- */
-.dp-card{margin-top:14px}
-.dp-hd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.dp-hd h3{font-size:18px;margin-inline-end:auto}
-.dp-hd button{border:1px solid var(--line);padding:0 14px;font-size:14px}
-.dp-weeks{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px}
-.dp-weeks::-webkit-scrollbar{display:none}
-.dp-weeks button{flex:none;width:92px;padding:0;border-radius:12px;font-size:12px;color:var(--mute);display:grid;gap:5px;text-align:center}
-.dp-weeks span{display:grid;place-items:center;height:112px;border-radius:12px;border:1px dashed var(--mute);font-size:26px;overflow:hidden;position:relative}
+.mhead button:disabled{opacity:.35}
+.dp-acts{display:flex;gap:8px;margin-bottom:16px}
+.dp-weeks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+.dp-weeks button{padding:0;border-radius:16px;font-size:14px;color:var(--mute);display:grid;gap:6px;text-align:center}
+.dp-weeks span{display:grid;place-items:center;aspect-ratio:4/5;border-radius:16px;border:1px dashed var(--mute);font-size:32px;overflow:hidden;position:relative}
 .dp-weeks span.has{border:0}
-.dp-weeks img{width:100%;height:112px;object-fit:cover;display:block}
-.dp-weeks em{position:absolute;right:5px;bottom:5px;background:rgba(30,24,20,.65);color:#fff;border-radius:999px;font:12px/1 var(--serif);padding:4px 7px}
+.dp-weeks img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dp-weeks em{position:absolute;right:8px;bottom:8px;background:rgba(30,24,20,.65);color:#fff;border-radius:999px;font:13px/1 var(--serif);padding:5px 9px}
 .dp-pop{text-align:center}
 .dp-pop .ic{width:84px;margin:0 auto 10px}
 .dp-pop h3{font-size:22px}
@@ -628,6 +625,15 @@ window.Splash=(()=>{
   <p class="th-help">信和日記是分開的，不會出現在日記或本子裡。如果難受到快撐不住，請不要只等回信，可以打 <a href="tel:1925">1925</a> 安心專線，24 小時都有人接。</p>
 </section>
 
+<section id="v-dump" class="wrap" hidden>
+  <div class="mhead">
+    <h2 id="dptitle"></h2>
+    <button type="button" id="dpprev" data-dp="mon" data-id="-1" aria-label="上個月">‹</button>
+    <button type="button" id="dpnext" data-dp="mon" data-id="1" aria-label="下個月">›</button>
+  </div>
+  <div id="dumps"></div>
+</section>
+
 <section id="v-days" class="wrap" hidden>
   <div class="mhead">
     <h2 id="mtitle"></h2>
@@ -637,7 +643,6 @@ window.Splash=(()=>{
   <div class="chips" id="dcats" role="group" aria-label="分類"></div>
   <div class="stats" id="stats"></div>
   <div class="card"><div class="cal" id="cal"></div></div>
-  <div class="card dp-card" id="dumps" hidden></div>
   <div class="list" id="list"></div>
 </section>
 
@@ -658,6 +663,7 @@ window.Splash=(()=>{
 <nav class="tabs" aria-label="主選單">
   <a href="#write" data-v="write"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>寫一篇</a>
   <a href="#tree" data-v="tree"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 21c.6-2 .8-3.6.7-5.5M14.5 21c-.6-2-.8-3.6-.7-5.5M7.5 21h9"/><path d="M8 15.5a4.3 4.3 0 0 1-2.6-7.3A4.6 4.6 0 0 1 12 4a4.6 4.6 0 0 1 6.6 4.2A4.3 4.3 0 0 1 16 15.5z"/><ellipse cx="12" cy="10.8" rx="1.8" ry="2.3"/></svg>小樹洞</a>
+  <a href="#dump" data-v="dump"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7.5" width="13" height="13" rx="2.5"/><path d="M7.500 4.200A2.500 2.500 0 0 1 9.500 3.500H18a2.500 2.500 0 0 1 2.500 2.500v8.500a2.500 2.500 0 0 1-.7 1.800"/><path d="M3.700 17.500l3.800-3.700 3 2.900 1.800-1.700 4 3.700"/></svg>Dump</a>
   <a href="#days" data-v="days"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>我的日子</a>
   <a href="#books" data-v="books"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6z"/><path d="M12 6v14.5"/></svg>我的本子</a>
 </nav>
@@ -914,7 +920,7 @@ function drawDays(){
   const first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate(),t=today();
   let h=[...WK].map(w=>`<i>${w}</i>`).join('')+'<span></span>'.repeat(first);
   for(let d=1;d<=days;d++){const k=`${calMonth}-${pad(d)}`,e=byDay[k];h+=`<button data-day="${k}" class="${k===t?'today':''}" aria-label="${m} 月 ${d} 日${e?'，'+MOODS[e.mood??2].n:''}">${d}${e?icon(e.mood):''}</button>`}
-  $('#cal').innerHTML=h;drawDumps();
+  $('#cal').innerHTML=h;
   $('#list').innerHTML=list.length?list.reverse().map(e=>{const u=photoUrl(e.photo),d=parse(e.date),c=CAT[catOf(e)];
     return `<button class="ent" data-show="${esc(e.id)}">${icon(e.mood)}<div><small>${d.getMonth()+1}/${d.getDate()} 星期${WK[d.getDay()]} · ${c.n}</small><h3>${esc(e.title||e.subject||e.place||'無題的一天')}</h3><p>${esc(e.text)}</p></div>${u?`<img src="${esc(u)}" alt="">`:'<span></span>'}</button>`}).join('')
     :`<div class="empty">${icon(2)}<p>這個月還沒有${dcat==='all'?'日記':'「'+CAT[dcat].n+'」'}<br>點日曆上的任何一天就能補寫</p></div>`;
@@ -1129,11 +1135,12 @@ function renderData(){
 function goView(v){history.replaceState(null,'','#'+v);route()}
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-v]');if(!a)return;e.preventDefault();if(a.dataset.v!==view){goView(a.dataset.v);scrollTo(0,0)}});
 function route(){
-  view=['write','tree','days','books'].includes(location.hash.slice(1))?location.hash.slice(1):'write';
-  for(const v of['write','tree','days','books'])$('#v-'+v).hidden=v!==view;
+  view=['write','tree','dump','days','books'].includes(location.hash.slice(1))?location.hash.slice(1):'write';
+  for(const v of['write','tree','dump','days','books'])$('#v-'+v).hidden=v!==view;
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(view==='books')drawBook();
   if(view==='tree')drawTree();
+  if(view==='dump')drawDumps();
 }
 /* ---------- 小樹洞 ---------- */
 const DAY=864e5;
@@ -1291,12 +1298,15 @@ async function editDump(w,fn){
   if(await ls.set('tt.dumps',dumps))return true;
   dumps=before;return false;
 }
+/* Dump 分頁：一次看一個月，每週一格 */
+const newestMonth=()=>weekMonth(mondayOf(today()));
+let dumpMonth=newestMonth();
 function drawDumps(){
-  const m=calMonth,t=today(),ws=[];
+  const m=dumpMonth,t=today(),ws=[],n=monthPics(m).length;
   for(let w=mondayOf(m+'-01');weekMonth(w)<=m;w=addDays(w,7))if(weekMonth(w)===m&&w<=t)ws.push(w);
-  const el=$('#dumps');el.hidden=!ws.length;
-  el.innerHTML=`<div class="dp-hd"><h3>照片 dump</h3>${monthWeeks(m).length?`<button type="button" data-dp="month" data-id="${m}">拼貼</button><button type="button" data-dp="play" data-id="${m}">▶ 播放</button>`:''}</div><div class="dp-weeks">${ws.reverse().map(w=>{const p=dumpPics(w);
-    return `<button type="button" data-dp="week" data-id="${w}" aria-label="${weekName(w)} 的照片，${p.length} 張">${p.length?`<span class="has"><img src="${esc(photoUrl(p[0].photo))}" alt=""><em>${p.length}</em></span>`:'<span>＋</span>'}${weekName(w)}</button>`}).join('')}</div>`;
+  $('#dptitle').textContent=`${Number(m.slice(5))} 月 dump`;$('#dpnext').disabled=m>=newestMonth();
+  $('#dumps').innerHTML=`<p class="dp-tip">${n?`${m.slice(0,4)} · 留下了 ${n} 張照片`:'每週挑幾張喜歡的照片，月底就會變成這個月的 dump'}</p>${n?`<div class="dp-acts"><button type="button" class="btn" data-dp="play" data-id="${m}">▶ 播放</button><button type="button" class="ghost" data-dp="month" data-id="${m}">看拼貼</button></div>`:''}<div class="dp-weeks">${ws.reverse().map(w=>{const p=dumpPics(w);
+    return `<button type="button" data-dp="week" data-id="${w}" aria-label="${weekName(w)} 的照片，${p.length} 張">${p.length?`<span class="has"><img src="${esc(photoUrl(p[0].photo))}" alt=""><em>${p.length} 張</em></span>`:'<span>＋</span>'}${w===mondayOf(t)?'這週 · ':''}${weekName(w)}</button>`}).join('')}</div>`;
 }
 const cmts=(p,del)=>(p.notes||[]).map((n,i)=>`<div style="--n:${i}">${mainIcon()}<p><span>${esc(n)}</span>${del?`<button type="button" data-dp="delnote" data-id="${i}" aria-label="刪掉這則留言">✕</button>`:''}</p></div>`).join('');
 function dpFit(){const v=window.visualViewport,z=$('#dp');if(v&&(DP?.mode==='photo'||DP?.mode==='month')){z.style.top=v.offsetTop+'px';z.style.height=v.height+'px'}else z.style.top=z.style.height=''}
@@ -1390,6 +1400,7 @@ async function editPhoto(fn){
   return ok;
 }
 const DPA={
+  mon(d){const[y,m]=dumpMonth.split('-').map(Number);dumpMonth=ymd(new Date(y,m-1+Number(d),1)).slice(0,7);drawDumps()},
   week:id=>openDp({mode:'week',week:id}),
   month:id=>openDp({mode:'month',month:id}),
   play:id=>playMonth(id),
@@ -1584,7 +1595,7 @@ async function importBackup(f){
       nd+=w.photos.filter(p=>!old.has(p.id)).length;hd.set(w.id,{...a,photos:[...a.photos,...b.photos.filter(p=>!ids.has(p.id))]})}
     dumps=[...hd.values()];ls.set('tt.dumps',dumps);
     for(const[m,x]of Object.entries(d['tt.dumpText']||{}))if((x.updated||0)>(dumpText[m]?.updated||0))dumpText={...dumpText,[m]:x};
-    ls.set('tt.dumpText',dumpText);
+    ls.set('tt.dumpText',dumpText);drawDumps();
     setTouchIcon();drawMoods();renderData();drawIcons();bkStatus(`放回 ${n} 篇日記${nl?`、${nl} 封信`:''}${nd?`、${nd} 張 dump 照片`:''}了`);
   }catch{bkStatus('這個檔案讀不出來，確定是糰糰日記的備份嗎？')}
 }
