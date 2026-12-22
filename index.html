@@ -229,6 +229,65 @@ p.edf{min-height:7.6em}
 .p-dots .fr,.p-dots .strap{background:radial-gradient(circle,rgba(255,255,255,.6) .14em,transparent .17em) 0 0/1em 1em,var(--c)}
 .p-floral .fr,.p-floral .strap{background:radial-gradient(circle at 50% 50%,#f3d48a .12em,transparent .15em) 0 0/2em 2em,radial-gradient(circle at 50% 32%,rgba(255,255,255,.75) .18em,transparent .21em) 0 0/2em 2em,radial-gradient(circle at 68% 50%,rgba(255,255,255,.75) .18em,transparent .21em) 0 0/2em 2em,radial-gradient(circle at 50% 68%,rgba(255,255,255,.75) .18em,transparent .21em) 0 0/2em 2em,radial-gradient(circle at 32% 50%,rgba(255,255,255,.75) .18em,transparent .21em) 0 0/2em 2em,var(--c)}
 .p-linen .fr,.p-linen .strap{background:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 .06em,transparent .06em .14em),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 .06em,transparent .06em .14em),var(--c)}
+/* 本子的種類：k-cloth 是原本的布面布扣，其他三種在這裡改外觀 */
+.k-spiral .bc{left:1.2em;border-radius:.5em}
+.k-spiral .fr{left:1.1em;border-radius:.5em;box-shadow:inset 0 0 0 .05em rgba(255,255,255,.25),0 .15em .3em rgba(0,0,0,.2)}
+.k-spiral .sp{display:none}
+.rings{position:absolute;left:-.3em;top:0;width:2.6em;height:17.6em;z-index:3;overflow:visible;pointer-events:none;filter:drop-shadow(.05em .1em .08em rgba(0,0,0,.3))}
+.rings path,.lace path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.rings .o{stroke:color-mix(in srgb,var(--w) 55%,#1a120c)}
+.rings .m,.lace .m{stroke:var(--w)}
+.rings .h{stroke:color-mix(in srgb,var(--w) 25%,#fff)}
+.lace .o{stroke:color-mix(in srgb,var(--w) 74%,#3a2616)}
+.lace .h{stroke:color-mix(in srgb,var(--w) 86%,#fff);opacity:.55}
+/* 繩子的紋理：沿著綁帶畫的細斜線，深色一層、淺色錯開一層 */
+.lace use{fill:none;stroke-linecap:round;stroke-width:.42}
+.lace .td{stroke:color-mix(in srgb,var(--w) 58%,#2a1a0e);opacity:.5}
+.lace .tl{stroke:color-mix(in srgb,var(--w) 60%,#fff);opacity:.45}
+.lace.hide use{stroke-width:.26}
+.lace.hide .td{opacity:.42}.lace.hide .tl{opacity:.25}
+.nb.k-spiral .lab.on{border-radius:.25em;border:0;box-shadow:0 .1em .25em rgba(0,0,0,.25);padding:1.1em 1.1em .8em;min-width:8em;position:relative}
+.k-spiral .lab.on:before{content:"";position:absolute;top:-.65em;left:50%;width:4.2em;height:1.25em;transform:translateX(-50%) rotate(-3deg);background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 .25em,transparent .25em .6em),color-mix(in srgb,var(--c) 60%,#fff);opacity:.88}
+.nb.f-white .lab.on{--foil:linear-gradient(var(--d),var(--d))}
+.nb.flat .fl,.nb.flat .sym,.nb.flat .by{filter:none}
+
+.p-suede .fr{background:url(img/suede.webp) 0 0/9em,linear-gradient(120deg,transparent 45%,rgba(0,0,0,.07)),var(--c)}
+.k-leather .fr{--hide:url(img/leather.webp) 0 0/7em,radial-gradient(110% 100% at 50% 50%,transparent 60%,rgba(20,8,0,.13));background:var(--hide),var(--c);border-radius:.2em .9em .9em .2em}
+.k-leather .sp{background:linear-gradient(90deg,rgba(0,0,0,.2),rgba(0,0,0,.06) 45%,rgba(0,0,0,.2)),url(img/leather.webp) 0 0/7em,var(--c)}
+.k-leather .sp:after{top:0;bottom:0;left:0;right:0;border:0;background:linear-gradient(rgba(0,0,0,.26) 0 .1em,rgba(255,240,215,.09) .1em .2em,transparent .2em) 0 2.4em/100% 3.9em}
+.k-leather .fr:before{content:"";position:absolute;pointer-events:none}
+.p-stitch .fr:before{inset:.55em .55em .55em .75em;border:.11em dashed var(--st);border-radius:.6em;filter:drop-shadow(0 .06em 0 rgba(0,0,0,.45))}
+.p-frame .fr:before{inset:.8em .8em .8em 1em;border:.32em double rgba(25,10,0,.42);border-radius:.3em;box-shadow:0 .07em 0 rgba(255,240,215,.22)}
+.p-quilt .fr:before{inset:0;border-radius:inherit;background:repeating-linear-gradient(45deg,rgba(20,8,0,.34) 0 .09em,rgba(255,240,215,.08) .09em .17em,transparent .17em 1.9em),repeating-linear-gradient(-45deg,rgba(20,8,0,.34) 0 .09em,rgba(255,240,215,.08) .09em .17em,transparent .17em 1.9em)}
+.nb.k-leather .lab{position:relative;border-radius:50%}
+.nb.k-leather .lab.on{background:none;border:.16em solid var(--bn);box-shadow:0 .06em 0 rgba(255,240,215,.25);width:9.8em;height:9.8em;padding:0;align-content:center}
+.k-leather .lab.on:before{content:"";position:absolute;inset:.22em;border:.06em solid var(--bn);border-radius:50%}
+.k-leather .lab.on .fl:not(.yr){font-size:1.5em}
+.k-leather .lab.on .cn{font-size:.55em}
+.nb.k-leather.p-quilt .lab{background:radial-gradient(closest-side,var(--c) 62%,transparent)}
+.k-leather .bc{border-radius:.7em .9em .9em .7em}
+.nb.k-leather .lab .cn{color:var(--bn);text-shadow:0 .08em 0 rgba(255,240,215,.22)}
+.nb.k-leather .lab.on .ln{border-color:var(--bn)}
+.nb.burn .fl,.nb.burn .sym,.nb.burn .by{filter:drop-shadow(0 .035em 0 rgba(255,240,215,.35)) drop-shadow(0 0 .1em var(--hz,transparent))}
+
+.nb.f-press .fl,.nb.f-press .sym,.nb.f-press .by{filter:drop-shadow(0 .05em 0 rgba(255,240,215,.5))}
+.k-tie .bc{border-radius:.4em 1.1em 1.1em .4em}
+.k-tie .by{bottom:.3em}
+.k-tie .fr{border-radius:.2em 1.1em 1.1em .2em}
+.k-tie .sp{background:linear-gradient(90deg,rgba(0,0,0,.28),transparent 50%,rgba(0,0,0,.18)),color-mix(in srgb,var(--c) 80%,var(--d));border-radius:.4em 0 0 .4em}
+.k-tie .sp:after{top:1.2em;bottom:1.2em;right:.75em;border-right:.14em dashed color-mix(in srgb,var(--w) 60%,#fff);opacity:.8}
+.k-tie .lab{margin-top:-5.2em}
+.nb.k-tie .lab.on{position:relative;border:0;border-radius:.2em;background:#ead9b8;box-shadow:0 .12em .3em rgba(0,0,0,.28);clip-path:none;padding:1.7em 1.1em .7em;min-width:7.4em;transform:rotate(-2.5deg)}
+.nb.k-tie.f-silver .lab.on,.nb.k-tie.f-emb-white .lab.on{background:#a98352}
+.nb.k-tie.f-silver .lab.on .cn,.nb.k-tie.f-emb-white .lab.on .cn{color:#35281a}
+.k-tie .lab.on:before{content:"";position:absolute;top:.45em;left:50%;width:.7em;height:.7em;margin-left:-.45em;border-radius:50%;background:var(--d);border:.14em solid #c9a96a}
+.lace{position:absolute;left:0;top:-.7em;width:13.9em;height:17.6em;z-index:4;overflow:visible;pointer-events:none;filter:drop-shadow(0 .12em .12em rgba(0,0,0,.35));transition:opacity .25s .3s}
+.lace .bow{transform-box:view-box;transform-origin:88px 128px;transition:transform .5s cubic-bezier(.5,0,.6,1)}
+.lace .cord{transition:clip-path .45s .12s ease-in;clip-path:inset(-10% 0 -10% 0)}
+.stage.unsnap .lace{opacity:0}
+.stage.unsnap .lace .bow{transform:translateY(14px) scale(.35,.6) rotate(12deg)}
+.stage.unsnap .lace .cord{clip-path:inset(-10% 100% -10% 0)}
+.stage.instant .lace,.stage.instant .lace *{transition:none!important}
 .stage[hidden]{display:none}
 .stage{display:grid;justify-items:center;gap:12px;padding:10px 0 4px;perspective:1600px}
 .stage .nbw{width:var(--bw)}
@@ -251,15 +310,23 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 :root{--bw:min(74vw,330px)}
 .dz{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .dz[hidden]{display:none}
-.dz .top2{display:grid;justify-items:center;padding:12px 16px 10px;border-bottom:1px solid var(--line);background:var(--acc2)}
-.dz .top2 .nbw{width:min(38vw,170px)}
+.dz .top2{padding:14px 0 8px;border-bottom:1px solid var(--line);background:var(--acc2);text-align:center;min-width:0}
+/* 左右滑，換本子的種類 */
+.kinds{--kw:min(40vw,170px,22vh);display:flex;gap:26px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px calc(50% - var(--kw)/2) 12px}
+.kinds::-webkit-scrollbar{display:none}
+.kinds button{flex:none;width:var(--kw);min-height:0;padding:0;border-radius:8px;scroll-snap-align:center;scroll-snap-stop:always;opacity:.5;transform:scale(.86);transition:opacity .25s,transform .25s;-webkit-tap-highlight-color:transparent}
+.kinds button[aria-pressed=true]{opacity:1;transform:none}
+.kname{font-size:16px;font-weight:600;letter-spacing:.06em;line-height:1.4}
+.kdots{display:flex;gap:7px;justify-content:center;margin:5px 0 2px}
+.kdots i{width:6px;height:6px;border-radius:50%;background:var(--ink);opacity:.22;transition:opacity .2s}
+.kdots i.on{opacity:.85}
 .dz .opts{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:6px 16px 16px;overflow-anchor:none}
 .dz .opts>div{max-width:640px;margin:0 auto}
-.dz .top2 .nbw{width:min(30vw,130px)}
 .dz .opts .lbl{margin:10px 0 4px}
 .dz .opt,.dz .swatch{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .dz .opt::-webkit-scrollbar,.dz .swatch::-webkit-scrollbar{display:none}
 .dz .opt button,.dz .swatch button{flex:none}
+.dz .swatch{padding:2px}
 .dz .bar{display:flex;gap:10px;justify-content:center;padding:10px 16px;border-top:1px solid var(--line);background:var(--card)}
 .stage .row2{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .nb.emb .fl,.nb.emb .sym,.nb.emb .by{filter:drop-shadow(0 .05em 0 rgba(0,0,0,.4)) drop-shadow(0 -.025em 0 rgba(255,255,255,.35))}
@@ -313,6 +380,9 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 .ob .mtab[aria-current]{width:36px;filter:none;opacity:1;box-shadow:1px 2px 4px rgba(0,0,0,.25)}
 .ob .tsum{position:absolute;top:-22px;left:16%;z-index:0;height:26px;padding:0 16px 6px;border:0;border-radius:8px 8px 0 0;background:var(--d,#5b3a2a);color:#f6ead8;font-size:11px;letter-spacing:.06em;font-family:var(--en),"PingFang TC",sans-serif}
 .ob .tsum[aria-current]{background:color-mix(in srgb,var(--d,#5b3a2a) 70%,#fff)}
+.ob .rings{font-size:calc(var(--bw)*.0777);left:-1.85em}
+.ob.k-leather .obk{background:url(img/leather.webp) 0 0/110px,var(--c)}
+.ob.k-tie .obk{background:color-mix(in srgb,var(--c) 75%,var(--d))}
 .ob .rib{position:absolute;bottom:-14px;left:18%;width:18px;height:22px;background:#d98b4e;clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);z-index:2}
 .mc{background:var(--t) repeating-linear-gradient(90deg,rgba(255,255,255,.2) 0 1px,transparent 1px 5px);padding:34px 18px 24px;text-align:center;color:#4a3328}
 .mc .in{justify-content:space-between;align-items:center}
@@ -683,7 +753,7 @@ window.Splash=(()=>{
 <div class="sheet" id="sheet" hidden></div>
 <div class="dp" id="dp" hidden role="dialog" aria-label="照片 dump"></div>
 <div class="th-ani" id="th-ani" hidden role="dialog" aria-label="寄信"></div>
-<div class="dz" id="dz" hidden role="dialog" aria-label="封面設計"></div>
+<div class="dz" id="dz" hidden role="dialog" aria-label="編輯本子"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="f-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6a2f"/><stop offset=".3" stop-color="#f3dc9a"/><stop offset=".5" stop-color="#b8913f"/><stop offset=".65" stop-color="#fff1c1"/><stop offset="1" stop-color="#9c7a35"/></linearGradient>
 <linearGradient id="f-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7f8186"/><stop offset=".3" stop-color="#f4f5f7"/><stop offset=".5" stop-color="#a7a9ae"/><stop offset=".65" stop-color="#fff"/><stop offset="1" stop-color="#8d8f95"/></linearGradient>
@@ -756,6 +826,48 @@ const TPLS=[{id:'letter',n:'信紙'},{id:'post',n:'明信片'},{id:'ticket',n:'�
 const COLORS=[{id:'butter',n:'奶油黃',c:'#e3bd62',d:'#5a4634'},{id:'rose',n:'櫻花粉',c:'#e2a3ae',d:'#6e3a43'},{id:'mist',n:'霧藍',c:'#8ea7c2',d:'#2f3e57'},{id:'sage',n:'鼠尾草',c:'#a4b79c',d:'#3f4a3a'},{id:'oat',n:'燕麥',c:'#d6c3a1',d:'#5e4d3a'},{id:'cocoa',n:'可可',c:'#a27a5a',d:'#3f2d22'},{id:'wine',n:'酒紅',c:'#8e3b46',d:'#3e1d22'},{id:'navy',n:'墨藍',c:'#34466b',d:'#1b2338'}];
 const PATS=[{id:'grid',n:'方格'},{id:'gingham',n:'格紋'},{id:'stripe',n:'條紋'},{id:'dots',n:'圓點'},{id:'floral',n:'碎花'},{id:'linen',n:'素面布紋'}];
 const FOILS=[{id:'gold',n:'燙金',g:'linear-gradient(135deg,#8a6a2f,#f3dc9a 30%,#b8913f 50%,#fff1c1 65%,#9c7a35)'},{id:'silver',n:'燙銀',g:'linear-gradient(135deg,#7f8186,#f4f5f7 30%,#a7a9ae 50%,#fff 65%,#8d8f95)'},{id:'rose',n:'玫瑰金',g:'linear-gradient(135deg,#8f5248,#f7c9b9 30%,#c08070 50%,#ffe4d8 65%,#9c5f55)'},{id:'emb-white',n:'白線刺繡',emb:1,g:'repeating-linear-gradient(60deg,#fffdf6 0 .05em,#ddd3c2 .05em .1em)'},{id:'emb-pink',n:'粉線刺繡',emb:1,g:'repeating-linear-gradient(60deg,#f9cdd5 0 .05em,#d48797 .05em .1em)'},{id:'emb-brown',n:'奶茶線刺繡',emb:1,g:'repeating-linear-gradient(60deg,#d4b089 0 .05em,#8f6a48 .05em .1em)'}];
+const FOIL3=FOILS.slice(0,3);
+/* 皮革：st 縫線、b 烙印的顏色（深色皮烙出來是淺的） */
+const LEATHERS=[{id:'tan',n:'原色皮',c:'#cf9f6c',d:'#6b4526',st:'#f6e6c8',b:'#4a2408'},{id:'caramel',n:'焦糖',c:'#ad6a35',d:'#55300f',st:'#f0d5a8',b:'#371703'},{id:'chestnut',n:'栗棕',c:'#7d4728',d:'#3a1d0d',st:'#e2bd8c',b:'#260e02'},{id:'coffee',n:'深咖',c:'#4b2f23',d:'#22130c',st:'#c99e70',b:'#c79a6c'},{id:'wine',n:'酒紅',c:'#6f2933',d:'#330f15',st:'#dba79b',b:'#d9a08f'},{id:'forest',n:'墨綠',c:'#3a4f40',d:'#18241c',st:'#c9c08f',b:'#bdb488'},{id:'navy',n:'墨藍',c:'#2f405e',d:'#131c2c',st:'#c5b48f',b:'#b5a988'},{id:'black',n:'黑',c:'#2e2a28',d:'#121010',st:'#a8937a',b:'#a58d72'}];
+const LPATS=[{id:'plain',n:'素面皮'},{id:'stitch',n:'縫線邊'},{id:'frame',n:'壓框'},{id:'quilt',n:'菱格壓紋'}];
+const BURNS=[{id:'burn',n:'火烙',g:'linear-gradient(var(--b),var(--b))',f:'var(--b)',burn:1},{id:'press',n:'無色壓印',g:'linear-gradient(rgba(15,6,0,.58),rgba(15,6,0,.58))',f:'rgba(15,6,0,.58)',burn:1},...FOIL3];
+const INKS=[...FOIL3,{id:'white',n:'白色印刷',g:'linear-gradient(#fffdf6,#fffdf6)',f:'#fffdf6',flat:1},{id:'dark',n:'深色印刷',g:'linear-gradient(var(--d),var(--d))',f:'var(--d)',flat:1}];
+const RINGS=[{id:'silver',n:'銀色',c:'#b9bcc2'},{id:'gold',n:'金色',c:'#c9a04e'},{id:'rose',n:'玫瑰金',c:'#cf9282'},{id:'white',n:'白色',c:'#f3efe6'},{id:'black',n:'黑色',c:'#3a3735'}];
+const LACES=[{id:'jute',n:'麻繩',c:'#c8a675'},{id:'brown',n:'棕皮繩',c:'#7a4a2b'},{id:'cream',n:'米白',c:'#f0e6d2'},{id:'wine',n:'酒紅',c:'#8b2f3d'},{id:'green',n:'墨綠',c:'#41594a'},{id:'black',n:'黑色',c:'#34302e'}];
+const KNOTS=[{id:'bow',n:'蝴蝶結'},{id:'wrap',n:'繞三圈'}];
+/* 本子的種類。extra 是這種本子才有的選項；base 是還沒設計過時的樣子，沒寫到的就跟布面那本一樣 */
+const KINDS=[
+  {id:'cloth',n:'布面布扣',pats:PATS,colors:COLORS,foils:FOILS,tp:'花紋',ts:'燙印',tf:'燙印・刺繡',labs:['橢圓標籤','直接燙在布面'],extra:[],base:{}},
+  {id:'spiral',n:'線圈筆記本',pats:PATS.map(x=>x.id==='linen'?{...x,n:'素面'}:x),colors:COLORS,foils:INKS,tp:'花紋',ts:'封面',tf:'印刷',labs:['紙膠帶標籤','直接印在封面'],extra:[['ring','線圈顏色',RINGS]],base:{foil:'dark',ring:'silver'}},
+  {id:'leather',n:'皮質烙印',pats:LPATS,colors:LEATHERS,foils:BURNS,tp:'皮面',ts:'烙印',tf:'烙印方式',labs:['圓形烙章','只烙文字'],extra:[],base:{pat:'stitch',color:'caramel',foil:'burn'}},
+  {id:'tie',n:'綁帶筆記本',pats:[{id:'suede',n:'麂皮'},...PATS],colors:COLORS,foils:FOILS,tp:'封面材質・花紋',ts:'燙印',tf:'燙印・刺繡',labs:['牛皮紙吊牌','直接燙在封面'],extra:[['lace','綁帶顏色',LACES],['knot','綁法',KNOTS]],base:{pat:'suede',lace:'jute',knot:'bow'}}];
+const kindOf=id=>KINDS.find(x=>x.id===id)||KINDS[0],pick=(arr,id)=>arr.find(x=>x.id===id)||arr[0];
+const RINGSVG=(()=>{const d=[0,1].map(t=>Array.from({length:14},(_,i)=>{const y=100+i*120+t*22-11;return`M205 ${y+6}C190 ${y-34} 40 ${y-36} 22 ${y+2}C14 ${y+22} 60 ${y+30} 110 ${y+26}`}).join('')).join('');
+  const holes=Array.from({length:14},(_,i)=>`<rect x="186" y="${76+i*120}" width="38" height="56" rx="12" fill="rgba(35,22,12,.62)"/>`).join('');
+  return`<svg class="rings" viewBox="0 0 260 1760" aria-hidden="true">${holes}<path class="o" stroke-width="17" d="${d}"/><path class="m" stroke-width="12" d="${d}"/><path class="h" stroke-width="4" d="${d}"/></svg>`})();
+const laceSvg=(()=>{
+  let defs='',n=0;
+  /* 沿著路徑每隔一小段取一點，回傳位置和方向 */
+  const walk=(d,step)=>{const v=d.match(/[MLQC]|-?[\d.]+/g),out=[];let i=0,cmd='',p=[0,0],left=step/2;
+    const num=()=>Number(v[i++]);
+    while(i<v.length){if(/[A-Z]/.test(v[i]))cmd=v[i++];
+      if(cmd==='M'){p=[num(),num()];continue}
+      const P=[p];for(let k={L:1,Q:2,C:3}[cmd];k--;)P.push([num(),num()]);
+      const at=t=>{let q=P;while(q.length>1)q=q.slice(1).map((b,k)=>[q[k][0]+(b[0]-q[k][0])*t,q[k][1]+(b[1]-q[k][1])*t]);return q[0]};
+      let a=p;for(let k=1;k<=80;k++){const b=at(k/80),l=Math.hypot(b[0]-a[0],b[1]-a[1]);left-=l;if(left<=0&&l){out.push([...b,(b[0]-a[0])/l,(b[1]-a[1])/l]);left+=step}a=b}
+      p=P[P.length-1]}
+    return out};
+  const f=x=>x.toFixed(1);
+  /* 編繩：一股一股的斜紋；皮繩：順著繩子的短細紋 */
+  const twist=(d,w)=>walk(d,1.9).map(([x,y,c,s])=>{const h=w*.44,k=w*.3;return`M${f(x-c*k+s*h)} ${f(y-s*k-c*h)}Q${f(x+s*h*.2)} ${f(y-c*h*.2)} ${f(x+c*k-s*h)} ${f(y+s*k+c*h)}`}).join('');
+  const grain=(d,w)=>walk(d,1.7).map(([x,y,c,s],i)=>{const o=(i*7%5-2)*w*.17,k=.8+i*3%4*.35;return`M${f(x-c*k+s*o)} ${f(y-s*k-c*o)}L${f(x+c*k+s*o)} ${f(y+s*k-c*o)}`}).join('');
+  const L=(d,w)=>{const id='lc'+n++;defs+=`<path id="${id}t" d="${twist(d,w)}"/><path id="${id}g" d="${grain(d,w)}"/>`;
+    return`<path class="o" stroke-width="${w+.7}" d="${d}"/><path class="m" stroke-width="${w}" d="${d}"/><path class="h" stroke-width="${w*.5}" d="${d}"/><use class="tl" href="#${id}@" x=".45" y=".35"/><use class="td" href="#${id}@"/>`};
+  const cords=ys=>`<g class="cord">${ys.map(([a,b])=>L(`M1 ${a}Q70 ${(a+b)/2+1.5} 138.500 ${b}`,3.6)).join('')}</g>`;
+  const bow=cords([[125.500,126.500],[131,130.500]])+`<g class="bow">${L('M88 128C82 137 76 141 71 151',3.6)}${L('M88 128C95 137 100 140 103 152',3.6)}${L('M88 128C72 104 44 106 49 121C53 133 74 131 88 128',4)}${L('M88 128C104 104 132 106 127 121C123 133 102 131 88 128',4)}${L('M86.500 125.500L89.500 130.500',7)}</g>`;
+  const wrap=cords([[121,123],[128,127],[134,132.500]])+`<g class="bow">${L('M101 119C105 125 104 133 100 137C97 143 99 147 97 153',3.6)}<circle cx="97" cy="154" r="3.6" fill="#c9a04e" stroke="#9a7630" stroke-width=".5"/></g>`;
+  document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>`);
+  return(k,lace)=>{const hide=lace==='brown';return`<svg class="lace${hide?' hide':''}" viewBox="0 0 139 176" aria-hidden="true">${(k==='wrap'?wrap:bow).replaceAll('@',hide?'g':'t')}</svg>`}})();
 const EN='"Source Serif 4",Georgia,';
 const FONTS=[{id:'serif',n:'氣質明體',s:EN+'"HY Myeongjo","HYMyeongJo","Noto Serif TC","Songti TC",serif'},{id:'claude',n:'Claude 風',s:EN+'"PingFang TC","Noto Sans TC",sans-serif'},{id:'round',n:'可愛粉圓',s:EN+'"Huninn","PingFang TC",sans-serif'},{id:'kai',n:'手寫楷書',s:EN+'"LXGW WenKai TC","Kaiti TC",serif'},{id:'iansui',n:'溫柔手寫',s:EN+'"Iansui","LXGW WenKai TC",serif'},{id:'sans',n:'簡約黑體',s:EN+'"Noto Sans TC",sans-serif'}];
 const STAMPS=[{id:'month',n:'月份'},{id:'year',n:'年份'},{id:'both',n:'月份＋年份'},{id:'sym',n:'圖案'}];
@@ -943,7 +1055,15 @@ function drawDays(){
 const SAMPLE=[{id:'s1',cat:'diary',mood:0,weather:0,title:'第一杯熱可可',text:'下班路上經過新開的小店，買了一杯熱可可。\n捧在手心暖暖的，覺得今天也值得被記住。'},{id:'s2',cat:'movie',mood:1,weather:2,title:'下雨天的電影院',subject:'晚安，小鎮',stars:4,text:'窩在最後一排看完，\n片尾曲響起的時候外面的雨也停了。'},{id:'s3',cat:'travel',mood:1,weather:4,title:'海邊的風',place:'花蓮 七星潭',text:'石頭被浪推來推去的聲音好好聽，\n撿了一顆圓圓的小石頭帶回家。'}];
 function sampleList(){const d=new Date();return SAMPLE.map((e,i)=>({...e,date:ymd(new Date(d.getFullYear(),d.getMonth(),3+i*5))}))}
 function hash(s){let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)}
-function coverOf(key){const h=hash(key);return{pat:PATS[h%PATS.length].id,color:COLORS[h%COLORS.length].id,foil:'gold',stamp:key.split(':')[1]?.length===4?'year':'month',sym:'heart',label:true,...(covers[key]||{})}}
+/* 每種本子各記各的設計（布面記在外層，其他放在 alt），滑來滑去不會互相蓋掉 */
+function coverOf(key,kind){
+  const h=hash(key),{alt,kind:kept,...o}=covers[key]||{},K=kindOf(kind||kept);
+  const c={pat:PATS[h%PATS.length].id,color:COLORS[h%COLORS.length].id,foil:'gold',stamp:key.split(':')[1]?.length===4?'year':'month',sym:'heart',label:true,...o};
+  return{...c,...K.base,...(alt?.[K.id]||{}),kind:K.id};
+}
+function lookOf(c){const K=kindOf(c.kind),col=pick(K.colors,c.color),fo=pick(K.foils,c.foil),w=c.kind==='spiral'?pick(RINGS,c.ring).c:c.kind==='tie'?pick(LACES,c.lace).c:'';
+  const vars=`--c:${col.c};--d:${col.d}`+(w?`;--w:${w}`:'')+(col.b?`;--b:${col.b};--st:${col.st};--bn:${fo.f||'#d9b565'}${fo.id==='burn'?`;--hz:${col.b}66`:''}`:'');
+  return{K,col,fo,vars}}
 function periods(c){const t=today(),ms=new Set([t.slice(0,7)]),ys=new Set([t.slice(0,4)]);entries.filter(e=>inCat(e,c)).forEach(e=>{ms.add(e.date.slice(0,7));ys.add(e.date.slice(0,4))});return{months:[...ms].sort().reverse(),years:[...ys].sort().reverse()}}
 const listFor=key=>{const[c,p]=key.split(':');return sorted().filter(e=>inCat(e,c)&&e.date.startsWith(p))};
 function statusOf(p){
@@ -952,11 +1072,11 @@ function statusOf(p){
   const[y,m]=p.split('-').map(Number),end=new Date(y,m,1);
   if(end<=now)return'已裝訂';return`製作中 · ${Math.ceil((end-now)/864e5)} 天後裝訂`;
 }
-function notebook(key,n){
-  const c=coverOf(key),col=COLORS.find(x=>x.id===c.color)||COLORS[0],fo=FOILS.find(x=>x.id===c.foil)||FOILS[0];
+function notebook(key,n,kind){
+  const c=coverOf(key,kind),{fo,vars}=lookOf(c);
   const[ct,p]=key.split(':'),isY=p.length===4,mon=isY?'':MON[Number(p.slice(5))-1],cn=ct==='all'?'MY LITTLE DAYS':CAT[ct].n+(isY?' · 年度':'');
-  const f={month:`<span class="fl scr">${isY?'My Year':mon}</span>`,year:`<span class="fl">${p.slice(0,4)}</span>`,both:`<span class="fl scr">${isY?'My Year':mon}</span><span class="fl yr">${p.slice(0,4)}</span>`,sym:`<svg class="sym" viewBox="0 0 24 24" aria-label="${SYMS[c.sym]?.[0]||'愛心'}" fill="url(#f-${fo.id})"${fo.emb?' stroke="rgba(255,255,255,.7)" stroke-width=".35" stroke-dasharray=".7 .45"':''}>${(SYMS[c.sym]||SYMS.heart)[1]}</svg>`}[c.stamp]||'';
-  return `<div class="nbw"><div class="nb p-${c.pat}${fo.emb?' emb':''}" style="--c:${col.c};--d:${col.d};--foil:${fo.g}"><div class="bc"></div><div class="ed"><i></i></div><div class="pg1"><span class="scr">${isY?p:mon}</span>${n} 篇日子</div><div class="fr"><div class="lab ${c.label?'on':''}">${f}<span class="cn">${cn}</span><span class="ln"></span></div><span class="by scr">my little days</span><div class="strap"><i></i></div></div><div class="sp"></div></div></div>`;
+  const f={month:`<span class="fl scr">${isY?'My Year':mon}</span>`,year:`<span class="fl">${p.slice(0,4)}</span>`,both:`<span class="fl scr">${isY?'My Year':mon}</span><span class="fl yr">${p.slice(0,4)}</span>`,sym:`<svg class="sym" viewBox="0 0 24 24" aria-label="${SYMS[c.sym]?.[0]||'愛心'}" style="fill:${fo.f||`url(#f-${fo.id})`}"${fo.emb?' stroke="rgba(255,255,255,.7)" stroke-width=".35" stroke-dasharray=".7 .45"':''}>${(SYMS[c.sym]||SYMS.heart)[1]}</svg>`}[c.stamp]||'';
+  return `<div class="nbw"><div class="nb k-${c.kind} p-${c.pat} f-${fo.id}${fo.emb?' emb':''}${fo.burn?' burn':''}${fo.flat?' flat':''}" style="${vars};--foil:${fo.g}"><div class="bc"></div><div class="ed"><i></i></div><div class="pg1"><span class="scr">${isY?p:mon}</span>${n} 篇日子</div><div class="fr"><div class="lab ${c.label?'on':''}">${f}<span class="cn">${cn}</span><span class="ln"></span></div><span class="by scr">my little days</span>${c.kind==='cloth'?'<div class="strap"><i></i></div>':''}</div><div class="sp"></div>${c.kind==='spiral'?RINGSVG:c.kind==='tie'?laceSvg(c.knot,c.lace):''}</div></div>`;
 }
 function setHTML(el,h){if(el.dataset.h!==h){el.innerHTML=h;el.dataset.h=h}}
 function drawShelves(){
@@ -972,7 +1092,7 @@ function drawBook(){
   else if(!key||!key.startsWith(bcat+':')){const{months}=periods(bcat);key=bcat+':'+(months.find(p=>listFor(bcat+':'+p).length)||months[0]);openBook=key}
   const list=isSample?sampleList():listFor(key);
   $('#book').innerHTML=`${isSample?'<p class="sample">這是一本範例本子。寫下第一篇之後，這個月的本子就會開始製作。</p>':''}
-  <div class="stage" id="stage"><h2 class="obh">${key.split(':')[1].length===4?key.split(':')[1]+' 年度之書':Number(key.slice(-2))+' 月 · '+key.split(':')[1].slice(0,4)}</h2><button type="button" class="nbbtn" id="openBk" aria-label="打開本子">${notebook(key,list.length)}</button><p class="tap">點一下本子，打開來看</p><div class="row2"><button class="ghost" id="openDesign">封面設計</button></div></div>`;
+  <div class="stage" id="stage"><h2 class="obh">${key.split(':')[1].length===4?key.split(':')[1]+' 年度之書':Number(key.slice(-2))+' 月 · '+key.split(':')[1].slice(0,4)}</h2><button type="button" class="nbbtn" id="openBk" aria-label="打開本子">${notebook(key,list.length)}</button><p class="tap">點一下本子，打開來看</p><div class="row2"><button class="ghost" id="openDesign">編輯本子</button></div></div>`;
   $('#book').dataset.key=key;$('#book').dataset.sample=isSample?'1':'';$('#book').dataset.n=list.length;
   const r=$('#reader');r.hidden=true;r.classList.remove('obr');r.innerHTML='';
 }
@@ -1001,7 +1121,7 @@ function openReader(){
   if(!isSample&&!seen.includes(key)){seen.push(key);ls.set('tt.seen',seen);drawBanner()}
   const show=()=>{
     const p=key.split(':')[1],isY=p.length===4,base=bookPages(key,list,isSample),r=$('#reader');
-    const cv=coverOf(key),col=COLORS.find(x=>x.id===cv.color)||COLORS[0];
+    const cv=coverOf(key),look=lookOf(cv);
     let pages=[],marks=[];
     if(isY){
       pages.push(base[0]);marks.push('s');
@@ -1013,7 +1133,7 @@ function openReader(){
     const cnt=m=>list.filter(e=>Number(e.date.slice(5,7))===m).length;
     const tabs=isY?`<button class="tsum" data-go="s">總覽</button><div class="mtabs">${MON.map((_,i)=>`<button class="mtab${cnt(i+1)?'':' empty'}" style="--t:${MCOL[i]}" data-go="${i+1}" aria-label="${i+1} 月">${i+1}月</button>`).join('')}</div>`:'';
     $('#stage').hidden=true;r.classList.add('obr');r.hidden=false;
-    r.innerHTML=`<h2 class="obh">${isY?p+' 年度之書':Number(p.slice(5))+' 月 · '+p.slice(0,4)}</h2><div class="ob" style="--d:${col.d}">${tabs}<div class="obk"><div class="pages" id="strip" tabindex="0" aria-label="書頁">${pages.map((h,k)=>`<div class="leaf">${h}<i class="shade"></i></div>`).join('')}</div><i class="rib"></i></div></div><div class="nav"><button id="pprev" aria-label="上一頁">‹</button><span id="pnum">1 / ${pages.length}</span><button id="pnext" aria-label="下一頁">›</button><button class="close" id="closeBk">闔上</button></div>`;
+    r.innerHTML=`<h2 class="obh">${isY?p+' 年度之書':Number(p.slice(5))+' 月 · '+p.slice(0,4)}</h2><div class="ob k-${cv.kind}" style="${look.vars}">${tabs}<div class="obk">${cv.kind==='spiral'?RINGSVG:''}<div class="pages" id="strip" tabindex="0" aria-label="書頁">${pages.map((h,k)=>`<div class="leaf">${h}<i class="shade"></i></div>`).join('')}</div><i class="rib"></i></div></div><div class="nav"><button id="pprev" aria-label="上一頁">‹</button><span id="pnum">1 / ${pages.length}</span><button id="pnext" aria-label="下一頁">›</button><button class="close" id="closeBk">闔上</button></div>`;
     const s=$('#strip'),ps=[...s.children],N=ps.length,w=()=>s.clientWidth||1;
     const slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
     let i=0,busy=false;
@@ -1099,39 +1219,57 @@ function openReader(){
   const st=$('#stage');
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){show();return}
   st.classList.add('unsnap');$('#openBk').disabled=true;
-  setTimeout(()=>st.classList.add('open'),480);
-  setTimeout(show,480+1050);
+  /* 有扣子或綁帶的先解開，其他的直接翻開 */
+  const wait={cloth:480,tie:620}[coverOf($('#book').dataset.key).kind]||60;
+  setTimeout(()=>st.classList.add('open'),wait);
+  setTimeout(show,wait+1050);
 }
 function closeReader(){drawBook();const st=$('#stage');
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   st.classList.add('instant','unsnap','open');st.getBoundingClientRect();st.classList.remove('instant');
   requestAnimationFrame(()=>{st.classList.remove('open');setTimeout(()=>st.classList.remove('unsnap'),950)})}
 let coverTimer;
+const bookKey=()=>$('#book').dataset.key,bookN=()=>Number($('#book').dataset.n)||0;
+function designOpts(){
+  const c=coverOf(bookKey()),K=kindOf(c.kind);
+  const btns=(arr,attr)=>`<div class="opt">${arr.map(x=>`<button type="button" data-${attr}="${x.id}" aria-pressed="${c[attr]===x.id}">${x.n}</button>`).join('')}</div>`;
+  const dots=(arr,attr)=>`<div class="swatch">${arr.map(x=>`<button type="button" data-${attr}="${x.id}" aria-pressed="${c[attr]===x.id}" aria-label="${x.n}" style="background:${x.c}"></button>`).join('')}</div>`;
+  $('#dzOpts').innerHTML=`<span class="lbl">顏色</span>${dots(K.colors,'color')}
+  <span class="lbl">${K.tp}</span>${btns(K.pats,'pat')}
+  ${K.extra.map(([k,n,arr])=>`<span class="lbl">${n}</span>${arr[0].c?dots(arr,k):btns(arr,k)}`).join('')}
+  <span class="lbl">${K.ts}文字</span>${btns(STAMPS,'stamp')}
+  <div id="symRow" class="${c.stamp==='sym'?'':'dim'}"><span class="lbl">${K.ts}圖案（點了就會換成這個圖案）</span>${btns(Object.entries(SYMS).map(([id,v])=>({id,n:v[0]})),'sym')}</div>
+  <span class="lbl">${K.tf}</span>${btns(K.foils,'foil')}
+  <span class="lbl">標籤</span><div class="opt"><button type="button" data-label="1" aria-pressed="${!!c.label}">${K.labs[0]}</button><button type="button" data-label="0" aria-pressed="${!c.label}">${K.labs[1]}</button></div>`;
+}
+function markKind(){
+  const cur=coverOf(bookKey()).kind,i=KINDS.findIndex(k=>k.id===cur);
+  document.querySelectorAll('#kinds button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  $('#kname').textContent=KINDS[i].n;[...$('#kdots').children].forEach((d,j)=>d.classList.toggle('on',i===j));
+}
+function toKind(id,smooth){const s=$('#kinds'),b=s.querySelector(`[data-kind="${id}"]`);
+  s.scrollTo({left:b.offsetLeft-s.offsetLeft+b.offsetWidth/2-s.clientWidth/2,behavior:smooth?'smooth':'instant'})}
 function openDesign(){
-  const key=$('#book').dataset.key,c=coverOf(key),n=Number($('#book').dataset.n)||0;
-  const btns=(arr,attr,cur)=>arr.map(x=>`<button type="button" ${attr}="${x.id}" aria-pressed="${cur===x.id}">${x.n}</button>`).join('');
-  const z=$('#dz');
-  z.innerHTML=`<div class="top2" id="dzBook">${notebook(key,n)}</div><div class="opts"><div>
-  <span class="lbl">花紋</span><div class="opt">${btns(PATS,'data-pat',c.pat)}</div>
-  <span class="lbl">顏色</span><div class="swatch">${COLORS.map(x=>`<button type="button" data-color="${x.id}" aria-pressed="${c.color===x.id}" aria-label="${x.n}" style="background:${x.c}"></button>`).join('')}</div>
-  <span class="lbl">燙印內容</span><div class="opt">${btns(STAMPS,'data-stamp',c.stamp)}</div>
-  <div id="symRow" class="${c.stamp==='sym'?'':'dim'}"><span class="lbl">燙印圖案（點了就會燙這個圖案）</span><div class="opt">${Object.entries(SYMS).map(([k,v])=>`<button type="button" data-sym="${k}" aria-pressed="${c.sym===k}">${v[0]}</button>`).join('')}</div></div>
-  <span class="lbl">燙印・刺繡</span><div class="opt">${btns(FOILS,'data-foil',c.foil)}</div>
-  <span class="lbl">標籤</span><div class="opt"><button type="button" data-label="1" aria-pressed="${!!c.label}">橢圓標籤</button><button type="button" data-label="0" aria-pressed="${!c.label}">直接燙在布面</button></div>
-  </div></div><div class="bar"><button class="btn" id="closeDesign">完成</button></div>`;
+  const key=bookKey(),z=$('#dz');
+  z.innerHTML=`<div class="top2"><div class="kinds" id="kinds" role="group" aria-label="本子的種類，左右滑動">${KINDS.map(k=>`<button type="button" data-kind="${k.id}" aria-label="${k.n}">${notebook(key,bookN(),k.id)}</button>`).join('')}</div><div class="kname" id="kname" aria-live="polite"></div><div class="kdots" id="kdots" aria-hidden="true">${KINDS.map(()=>'<i></i>').join('')}</div></div><div class="opts"><div id="dzOpts"></div></div><div class="bar"><button class="btn" id="closeDesign">完成</button></div>`;
   z.hidden=false;document.documentElement.style.overflow='hidden';
+  markKind();designOpts();toKind(coverOf(key).kind);
+  /* 滑到哪一本在正中間，就選那一種 */
+  const s=$('#kinds');
+  s.addEventListener('scroll',()=>{const mid=s.scrollLeft+s.clientWidth/2,bs=[...s.children],ctr=b=>Math.abs(b.offsetLeft-s.offsetLeft+b.offsetWidth/2-mid);
+    const near=bs.reduce((a,b)=>ctr(b)<ctr(a)?b:a).dataset.kind;
+    if(near!==coverOf(key).kind)setKind(near)},{passive:true});
 }
 function closeDesign(){$('#dz').hidden=true;$('#dz').innerHTML='';document.documentElement.style.overflow='';drawShelves();drawBook()}
-function setCover(k,v){const b=$('#book'),key=b.dataset.key,z=$('#dz');covers={...covers,[key]:{...coverOf(key),[k]:v}};
-  const o=z.querySelector('.opts'),y=o.scrollTop;
-  const tmp=document.createElement('div');tmp.innerHTML=notebook(key,Number(b.dataset.n)||0);
-  const nn=tmp.querySelector('.nb'),on=$('#dzBook .nb');
-  if(on){on.className=nn.className;on.setAttribute('style',nn.getAttribute('style'));on.querySelector('.lab').replaceWith(nn.querySelector('.lab'))}
-  const keep=()=>{if(o.isConnected&&o.scrollTop<y-40)o.scrollTop=y};keep();requestAnimationFrame(keep);setTimeout(keep,80);setTimeout(keep,250);
-  const attr={pat:'pat',color:'color',stamp:'stamp',sym:'sym',foil:'foil',label:'label'}[k];
-  z.querySelectorAll(`[data-${attr}]`).forEach(x=>x.setAttribute('aria-pressed',String(k==='label'?(x.dataset.label==='1')===v:x.dataset[attr]===v)));
-  $('#symRow').classList.toggle('dim',coverOf(key).stamp!=='sym');
-  clearTimeout(coverTimer);coverTimer=setTimeout(async()=>{await saveCfg('cfg-covers',covers);coverTimer=null},700)}
+function saveCovers(){clearTimeout(coverTimer);coverTimer=setTimeout(async()=>{await saveCfg('cfg-covers',covers);coverTimer=null},700)}
+function setKind(id){const key=bookKey();covers={...covers,[key]:{...covers[key],kind:id}};markKind();designOpts();$('#dz .opts').scrollTop=0;saveCovers()}
+function setCover(k,v){
+  const key=bookKey(),z=$('#dz'),o=covers[key]||{},{kind,...c}=coverOf(key);c[k]=v;
+  covers={...covers,[key]:kind==='cloth'?{...o,...c}:{...o,alt:{...o.alt,[kind]:c}}};
+  const tmp=document.createElement('div'),on=z.querySelector(`[data-kind="${kind}"] .nb`);tmp.innerHTML=notebook(key,bookN());
+  const nn=tmp.querySelector('.nb');on.className=nn.className;on.setAttribute('style',nn.getAttribute('style'));on.innerHTML=nn.innerHTML;
+  z.querySelectorAll(`[data-${k}]`).forEach(x=>x.setAttribute('aria-pressed',String(k==='label'?(x.dataset.label==='1')===v:x.dataset[k]===v)));
+  $('#symRow').classList.toggle('dim',c.stamp!=='sym');saveCovers()}
 function drawBanner(){
   const{months}=periods('all'),b=$('#banner');
   const done=months.find(p=>statusOf(p)==='已裝訂'&&listFor('all:'+p).length&&!seen.includes('all:'+p));
@@ -1593,6 +1731,8 @@ document.addEventListener('click',ev=>{
   else if(t.id==='openDesign')openDesign();
   else if(t.id==='closeDesign')closeDesign();
   else if(t.id==='closeBk')closeReader();
+  else if(d.kind)toKind(d.kind,true);
+  else if(d.ring)setCover('ring',d.ring);else if(d.lace)setCover('lace',d.lace);else if(d.knot)setCover('knot',d.knot);
   else if(d.pat)setCover('pat',d.pat);else if(d.color)setCover('color',d.color);else if(d.stamp)setCover('stamp',d.stamp);else if(d.sym){setCover('stamp','sym');setCover('sym',d.sym)}else if(d.foil)setCover('foil',d.foil);else if(d.label)setCover('label',d.label==='1');
   else if(d.font){font=d.font;prefs={...prefs,font:d.font};drawFonts();drawPreview();saveCfg('cfg-prefs',prefs)}
   else if(t.id==='openIcons')drawIcons();
