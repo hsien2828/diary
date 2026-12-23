@@ -267,9 +267,9 @@ html:has(#sheet:not([hidden])){overflow:hidden}
 .lyr header{display:flex;gap:14px;align-items:center;padding:0 26px 8px}.lyr header>div{min-width:0}
 .lyr header b,.lyr header small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}.lyr header b{font-weight:400;font-size:16px}
 .lyr small,.lyr .sg-src{font-size:13px;color:#e2d6c4}
-.lyr .v{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 14%,#000 82%,transparent);mask:linear-gradient(transparent,#000 14%,#000 82%,transparent)}
+.lyr .v{position:relative;flex:1;min-height:0;overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 14%,#000 82%,transparent);mask:linear-gradient(transparent,#000 14%,#000 82%,transparent)}
 .lyr .v::-webkit-scrollbar{display:none}.lyr .v:before,.lyr .v:after{content:"";display:block;height:42%}
-.lyr .v p{margin:0;padding:12px 60px 12px 26px;font-size:21px;line-height:1.5;opacity:.45;transform-origin:0 50%;transition:opacity .4s,transform .4s;overflow-wrap:anywhere}
+.lyr .v p{box-sizing:border-box;width:calc(100%/1.12);margin:0;padding:12px 18px 12px 26px;font-size:21px;line-height:1.5;opacity:.45;transform-origin:0 50%;transition:opacity .4s,transform .4s;overflow-wrap:anywhere}
 .lyr .v p.now{opacity:1;transform:scale(1.12)}
 .lyr footer{text-align:center;padding:6px 26px 0}.lyr footer button{color:inherit;font-size:15px;min-height:44px;padding:0 20px}
 .lyr footer p{margin:0;font-size:14px}.lyr footer p:empty{display:none}
@@ -1148,7 +1148,7 @@ const SP=(()=>{
   const load=()=>sdk||=new Promise((ok,no)=>{
     if(window.Spotify)return ok();window.onSpotifyWebPlaybackSDKReady=ok;
     const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{sdk=null;s.remove();no(err('連不到 Spotify，看看有沒有連上網路'))};document.head.append(s)});
-  let authed=0,off=0,since=0;const VER='v26';
+  let authed=0,off=0,since=0;const VER='v27';
   /* 剛切斷就馬上連，Spotify 會一直說找不到這支手機，所以至少隔一秒半 */
   const calm=()=>Math.max(0,1500-(Date.now()-off));
   /* 重新登記：同一個播放器先切斷再連，iPhone 才不用再點一次；連不上才換新的 */
