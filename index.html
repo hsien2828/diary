@@ -274,6 +274,19 @@ html:has(#sheet:not([hidden])){overflow:hidden}
 .sg-pick .chips{padding:12px 0 0}.sg-pick .chips+.sg-find{margin-top:8px}
 .sg-sp ol{margin:8px 0 12px;padding-inline-start:22px;font-size:15px}.sg-sp li{margin:8px 0;overflow-wrap:anywhere}.sg-sp li a{color:var(--acc)}
 .sg-sp code{display:block;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--acc2);border-radius:10px;padding:8px 10px;margin:4px 0;-webkit-user-select:all;user-select:all}
+/* 選片段：滑桿的把手就是選起來的那一段，寬度照比例 */
+.sg-pick .hd2{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0 6px;font-size:14px;color:var(--mute)}
+.sg-pick .hd2 b{font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+.sg-wave{position:relative;height:72px;border-radius:12px;background:var(--acc2);overflow:hidden}
+.sg-wave svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--mute);opacity:.5}
+.sg-wave input{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;touch-action:pan-y;cursor:pointer}
+.sg-wave input::-webkit-slider-runnable-track{height:72px;background:none}
+.sg-wave input::-webkit-slider-thumb{-webkit-appearance:none;width:max(var(--w),14px);height:72px;border:2.5px solid var(--acc);border-radius:10px;background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.sg-wave input::-moz-range-thumb{box-sizing:border-box;width:max(var(--w),14px);height:72px;border:2.5px solid var(--acc);border-radius:10px;background:color-mix(in srgb,var(--acc) 22%,transparent)}
+.sg-wave em{position:absolute;bottom:4px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--gold);pointer-events:none}
+.sg-nud{display:flex;justify-content:center;gap:8px;margin-top:10px}.sg-nud button{border:1px solid var(--line);padding:0 14px;font-size:14px}
+.sg-hot{display:flex;flex-wrap:wrap;gap:8px}.sg-hot button{border:1px solid var(--gold);padding:0 14px;font-size:14px}
+.sg-pick .acts .btn{background:var(--ink);color:var(--bg)}
 .nav .snd[aria-pressed=false]{opacity:.5;text-decoration:line-through}
 /* notebook covers */
 .nbw{container-type:inline-size;width:100%}
@@ -1058,7 +1071,8 @@ function card(e,no,edit){
 /* ---------- 配樂 ---------- */
 /* 一首歌有三種：從 Apple 搜尋來的 {id,name,artist,art,url,link}，只有 30 秒試聽；自己的音檔 {lid,name}，存在手機裡；
    Spotify 的歌 {sp,name,artist,art,link}，要連接 Premium 帳號，可以播整首 */
-const SONGS={},songKey=x=>x?String(x.lid||x.sp||'t'+x.id):'';
+const SONGS={},songId=x=>String(x.lid||x.sp||'t'+x.id),songKey=x=>x?songId(x)+(x.clip?`@${x.clip.s}-${x.clip.n}`:''):'';
+/* clip：{s 從第幾秒開始, n 播幾秒}，沒有就是整首 */
 const songName=x=>esc(x.name)+(x.artist?' · '+esc(x.artist):'');
 const spLink=x=>x.sp&&/^https:/.test(x.link||'')?`<a class="sg-src" href="${esc(x.link)}" target="_blank" rel="noopener">Spotify ↗</a>`:'';
 function songChip(x,edit){
@@ -1075,7 +1089,7 @@ const SP=(()=>{
   const BACK=location.origin+location.pathname.replace(/index\.html$/,''),SCOPE='streaming user-read-email user-read-private user-modify-playback-state';
   const get=()=>ls.get('tt.spotify',null)||{},put=x=>ls.set('tt.spotify',{...get(),...x});
   const err=(t,code)=>Object.assign(new Error(t),{say:t,code});
-  let pl=null,dev='',ready=null,sdk=null,asking=null,loaded='',seq=0,tell=()=>{};
+  let pl=null,dev='',ready=null,sdk=null,asking=null,loaded='',at='',clip=null,live=false,seq=0,tell=()=>{};
   const form=async b=>{
     const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:get().cid,...b})}),j=await r.json().catch(()=>({}));
     if(!r.ok){if(j.error==='invalid_grant')put({at:'',rt:''});
@@ -1105,28 +1119,33 @@ const SP=(()=>{
     p.addListener('autoplay_failed',()=>tell('blocked'));
     p.addListener('player_state_changed',st=>{const t=st?.track_window?.current_track;if(!t||!loaded)return;
       const mine=t.uri===loaded||t.linked_from?.uri===loaded;
+      if(!live&&!st.paused){p.pause();return} // 還在載入就被關掉的，一出聲就停
       if(mine&&!st.paused)p._heard=loaded;
       else if(p._heard===loaded&&!st.loading&&(!mine||st.position===0)){if(!mine&&!st.paused)p.pause();p._heard='';loaded='';tell('ended')}});
     p.connect().then(y=>{if(!y)dead('連不上 Spotify，等一下再試')()})};
   const drop=()=>{const p=pl;pl=null;dev='';loaded='';ready=null;try{p?.disconnect()}catch{}};
   const until=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(err('連不上 Spotify，等一下再試')),ms))]);
+  /* 片段播到底就回到片段開頭 */
+  setInterval(async()=>{if(!live||!clip||!pl||!loaded)return;const p=pl,c=clip,k=at,x=await p.getCurrentState().catch(()=>null);
+    if(x&&!x.paused&&live&&at===k&&clip===c&&x.position>=(c.s+c.n)*1000)p.seek(c.s*1000)},400);
   return{
     back:BACK,on:()=>!!get().rt,cid:()=>get().cid||'',load:()=>load().catch(()=>{}),
     listen(f){tell=f},
     /* 一定要在手指點下去的當下叫 */
     wake(){if(!get().rt)return;if(window.Spotify){make();try{pl.activateElement()?.catch?.(()=>{})}catch{}}else load().catch(()=>{})},
-    async play(uri){
-      const n=++seq;await token();
-      if(pl&&loaded===uri){await pl.resume();if(n!==seq)pl?.pause();return}
+    async play(uri,c){
+      const n=++seq,key=uri+(c?`@${c.s}-${c.n}`:'');live=true;await token();if(n!==seq)return;clip=c||null;
+      if(pl&&loaded&&at===key){await pl.resume();if(!live)pl?.pause();return}
       await until(load(),9000);
       for(let i=0;i<2;i++){
         if(n!==seq)return;make();await until(ready,12000);if(n!==seq)return;
-        try{pl._heard='';loaded=uri;await api('me/player/play?device_id='+dev,{method:'PUT',body:JSON.stringify({uris:[uri]})});if(n!==seq&&!loaded)pl?.pause();return}
+        try{pl._heard='';loaded=uri;at=key;await api('me/player/play?device_id='+dev,{method:'PUT',body:JSON.stringify({uris:[uri],position_ms:Math.round((c?.s||0)*1000)})});if(!live)pl?.pause();return}
         catch(e){loaded='';if(e.code!==404||i)throw e;drop()}
       }},
-    pause(forget){seq++;if(forget)loaded='';try{pl?.pause()?.catch?.(()=>{})}catch{}},
+    pause(forget){seq++;live=false;if(forget)loaded='';try{pl?.pause()?.catch?.(()=>{})}catch{}},
+    async length(uri){return((await api('tracks/'+uri.split(':').pop()))?.duration_ms||0)/1000},
     async search(q){const j=await api('search?'+new URLSearchParams({q,type:'track',limit:10}));
-      return(j?.tracks?.items||[]).filter(Boolean).map(t=>({sp:t.uri,name:t.name,artist:t.artists.map(a=>a.name).join('、'),art:(t.album?.images||[]).at(-2)?.url||t.album?.images?.[0]?.url||'',link:t.external_urls?.spotify||''}))},
+      return(j?.tracks?.items||[]).filter(Boolean).map(t=>({sp:t.uri,name:t.name,artist:t.artists.map(a=>a.name).join('、'),art:(t.album?.images||[]).at(-2)?.url||t.album?.images?.[0]?.url||'',link:t.external_urls?.spotify||'',dur:Math.floor(t.duration_ms/1000)||0}))},
     async login(cid){
       const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[x%62]).join('');
       const v=rnd(64),state=rnd(16),h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
@@ -1144,7 +1163,7 @@ const Music=(()=>{
   let cur='',want=false,again='',hush='';
   const on=k=>want&&cur===k;
   const paint=()=>document.querySelectorAll('[data-sg]').forEach(b=>b.classList.toggle('on',on(b.dataset.sg)));
-  const start=()=>{const k=cur;want=true;document.querySelectorAll('.sg').forEach(b=>{if(b.dataset.sg===k&&SONGS[k])b.lastElementChild.textContent=SONGS[k].name+(SONGS[k].artist?' · '+SONGS[k].artist:'')});const x=SONGS[k];if(x?.sp){SP.play(x.sp).then(paint,e=>{if(k===cur&&want)fail(e.say)});return paint()}
+  const start=()=>{const k=cur;want=true;document.querySelectorAll('.sg').forEach(b=>{if(b.dataset.sg===k&&SONGS[k])b.lastElementChild.textContent=SONGS[k].name+(SONGS[k].artist?' · '+SONGS[k].artist:'')});const x=SONGS[k];if(x?.sp){SP.play(x.sp,x.clip).then(paint,e=>{if(k===cur&&want)fail(e.say)});return paint()}
     a.play().then(paint,e=>{if(k===cur&&e.name==='NotAllowedError'){want=false;paint()}});paint()};
   const stop=()=>{want=false;again='';a.pause();if(SONGS[cur]?.sp)SP.pause();paint()};
   const fail=t=>{const k=cur;stop();cur='';const s=$('#sgStatus');if(s)s.textContent=t||'這首歌現在放不出來，看看有沒有連上網路';
@@ -1159,6 +1178,9 @@ const Music=(()=>{
       SONGS[k]={...x,url:n.previewUrl};a.src=n.previewUrl;start();
     }catch{if(k===cur&&want)fail()}
   });
+  /* 片段：從選好的地方開始，播到底就回到片段開頭 */
+  const clipAt=()=>{const c=SONGS[cur]?.clip;if(c&&!SONGS[cur].sp&&a.readyState&&(a.currentTime<c.s-.3||a.currentTime>=c.s+c.n))a.currentTime=c.s};
+  a.addEventListener('loadedmetadata',clipAt);a.addEventListener('timeupdate',clipAt);
   SP.listen((ev,t)=>{if(!want||!SONGS[cur]?.sp)return;if(ev==='error')fail(t);else{want=false;paint()}});
   /* 離開 App 就暫停，回來再接著播 */
   let back=false;
@@ -1194,19 +1216,68 @@ async function apple(path,q){
     window[cb]=j=>{end();ok(j.results||[])};s.onerror=()=>{end();no(new Error('offline'))};
     s.src=u+'&callback='+cb;document.head.append(s)});
 }
+const mmss=t=>`${Math.floor(t/60)}:${pad(Math.floor(t%60))}`,clipText=c=>`${mmss(c.s)}–${mmss(c.s+c.n)}`;
 function songRow(x,btn){
   const k=songKey(x);SONGS[k]=SONGS[k]||x;
-  return `<div class="sg-row"><button type="button" class="sg-art${Music.on(k)?' on':''}" data-sg="${esc(k)}" aria-label="試聽 ${esc(x.name)}">${x.art?`<img src="${esc(x.art)}" alt="">`:''}<svg class="pl0" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="ps" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><div><b>${esc(x.name)}</b><small>${spLink(x)?spLink(x)+' · ':''}${esc(x.artist||'自己的音檔')}</small></div>${btn||`<button type="button" class="use" data-sguse="${esc(k)}">選這首</button>`}</div>`;
+  return `<div class="sg-row"><button type="button" class="sg-art${Music.on(k)?' on':''}" data-sg="${esc(k)}" aria-label="試聽 ${esc(x.name)}">${x.art?`<img src="${esc(x.art)}" alt="">`:''}<svg class="pl0" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="ps" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><div><b>${esc(x.name)}</b><small>${spLink(x)?spLink(x)+' · ':''}${esc(x.artist||'自己的音檔')}${x.clip?' · '+clipText(x.clip):''}</small></div>${btn||`<button type="button" class="use" data-sguse="${esc(k)}">選這首</button>`}</div>`;
 }
 function drawSong(){
-  $('#song').innerHTML=song?songRow(song,'<div class="row"><button type="button" class="use" data-sgopen="1">換一首</button><button type="button" class="use" data-sgdrop="1" aria-label="拿掉這首歌">✕</button></div>'):'<button type="button" class="ghost" data-sgopen="1">♪ 選一首歌</button>';
+  $('#song').innerHTML=song?songRow(song,'<button type="button" class="use" data-sgdrop="1" aria-label="拿掉這首歌">✕</button>')+`<div class="row"><button type="button" class="ghost" data-sgopen="1">換一首</button>${canClip(song)?'<button type="button" class="ghost" data-sgclip="1">選片段</button>':''}</div>`:'<button type="button" class="ghost" data-sgopen="1">♪ 選一首歌</button>';
 }
+/* ---------- 選片段 ---------- */
+const canClip=x=>!!(x.sp||x.lid);let CL=null;
+function openClip(){
+  const x=song;if(!x||!canClip(x))return;Music.stop();if(x.sp)SP.load();
+  CL={x,dur:x.dur||0,s:x.clip?.s||0,n:x.clip?.n||0,bars:null,hot:[],msg:''};const me=CL;
+  openSheet(`<div class="box"><div class="panel sg-pick" id="sgClip"></div></div>`);drawClip();
+  (async()=>{
+    if(!me.dur)me.dur=Math.floor(x.sp?await SP.length(x.sp):await fileLength(x.lid));
+    if(CL!==me)return;if(!me.dur)throw 0;drawClip();
+    if(x.lid){const w=await waveOf(x.lid);while(document.querySelector('#clS:active'))await new Promise(z=>setTimeout(z,200));if(CL===me){me.bars=w.bars;me.hot=w.hot;drawClip()}}
+  })().catch(e=>{if(CL===me&&!me.dur){me.msg=e?.say||'現在讀不到這首歌的長度，先播整首，等一下再試';drawClip()}});
+}
+function drawClip(){
+  const c=CL,box=$('#sgClip');if(!c||!box)return;
+  const lens=[0,15,30,60].filter(n=>!n||n<c.dur),max=c.dur-c.n;c.s=Math.max(0,Math.min(c.s,max));
+  const bars=c.bars||Array(60).fill(.28);
+  box.innerHTML=`<h3>選片段</h3>${songRow(clipSong(),' ')}<div class="chips" role="group" aria-label="播多久">${lens.map(n=>`<button type="button" data-cln="${n}" aria-pressed="${c.n===n}">${n?n+' 秒':'整首'}</button>`).join('')}</div>${c.n?`<div class="hd2"><b id="clT">${clipText(c)}</b><span>全長 ${mmss(c.dur)}</span></div><div class="sg-wave" style="--w:${c.n/c.dur*100}%"><svg viewBox="0 0 ${bars.length} 1" preserveAspectRatio="none" aria-hidden="true">${bars.map((h,i)=>`<rect x="${i+.2}" y="${.5-h*.42}" width=".6" height="${h*.84}"/>`).join('')}</svg>${c.hot.map(t=>`<em style="left:${t/c.dur*100}%"></em>`).join('')}<input type="range" id="clS" min="0" max="${max}" step="1" value="${c.s}" aria-label="從哪裡開始"></div><div class="sg-nud"><button type="button" data-clm="-5">−5 秒</button><button type="button" data-clm="-1">−1</button><button type="button" data-clm="1">+1</button><button type="button" data-clm="5">+5 秒</button></div>${c.hot.length?`<h4>比較熱鬧的地方，常常是副歌</h4><div class="sg-hot">${c.hot.map(t=>`<button type="button" data-clt="${t}">● ${mmss(t)}</button>`).join('')}</div>`:''}<p class="sample" style="margin-top:12px">拖那個框，放開就會從那裡播。${c.x.sp?'Spotify 沒有公開哪一段最熱門，要靠耳朵選。':''}</p>`:`<p class="sample" style="margin-top:12px">${esc(c.msg)||(c.dur?'選 15、30 或 60 秒，就能挑從哪裡開始播。':'讀取中…')}</p>`}<p class="sample" id="sgStatus" role="status"></p><div class="acts"><button type="button" data-close>取消</button><button type="button" class="btn" data-clok="1">用這段</button></div>`;
+}
+const clipSong=()=>{const{clip,...x}=CL.x;if(CL.dur)x.dur=CL.dur;if(CL.n)x.clip={s:CL.s,n:CL.n};return x};
+function moveClip(t,play){
+  const c=CL,i=$('#clS');if(!c||!i)return;c.s=Math.round(Math.max(0,Math.min(c.dur-c.n,t)));i.value=c.s;$('#clT').textContent=clipText(c);
+  const y=clipSong(),k=songKey(y),b=$('#sgClip [data-sg]');SONGS[k]=y;b.dataset.sg=k;b.classList.toggle('on',Music.on(k));b.closest('.sg-row').querySelector('small').lastChild.textContent=(spLink(y)?' · ':'')+(y.artist||'自己的音檔')+' · '+clipText(c);
+  if(play){const st=$('#sgStatus');if(st)st.textContent='';if(c.x.sp)SP.wake();Music.play(y)}
+}
+const fileLength=lid=>new Promise(ok=>{const t=new Audio();t.preload='metadata';t.onloadedmetadata=()=>ok(isFinite(t.duration)?t.duration:0);t.onerror=()=>ok(0);setTimeout(()=>ok(0),5000);t.src=KV.urls[lid]});
+/* 自己的音檔可以真的算出聲音大小：畫成波形，再挑出最大聲的幾段 */
+async function waveOf(lid){
+  const buf=await(await KV.getImg(lid)).arrayBuffer(),A=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const d=(await new A(1,1,8000).decodeAudioData(buf)),ch=d.getChannelData(0),sr=d.sampleRate,secs=Math.floor(d.duration),e=[];
+  for(let i=0;i<secs;i++){let v=0;const o=Math.floor(i*sr),z=Math.floor(sr/4)*4;for(let j=0;j<z;j+=4)v+=ch[o+j]**2;e.push(Math.sqrt(v/(z/4)))}
+  const top=Math.max(...e,1e-6),N=Math.min(60,secs),bars=Array.from({length:N},(_,i)=>{const p=e.slice(Math.floor(i*secs/N),Math.max(Math.floor(i*secs/N)+1,Math.floor((i+1)*secs/N)));return Math.max(.06,p.reduce((a,b)=>a+b,0)/p.length/top)});
+  /* 每個位置看接下來 12 秒平均多大聲，再加上「突然變大聲」的分數；彼此至少隔 20 秒 */
+  const avg=(a,b)=>{const p=e.slice(Math.max(0,a),b);return p.length?p.reduce((x,y)=>x+y,0)/p.length:0},hot=[];
+  if(secs>=45){const sc=e.map((_,i)=>i+12>secs?0:avg(i,i+12)+(i<4?0:.7*Math.max(0,avg(i,i+4)-avg(i-4,i)))),mean=avg(0,secs);
+    sc.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]).forEach(([v,i])=>{if(hot.length<3&&v>mean*1.1&&hot.every(t=>Math.abs(t-i)>=20))hot.push(i)})}
+  return{bars,hot:hot.sort((a,b)=>a-b)};
+}
+document.addEventListener('input',ev=>{if(ev.target.id==='clS')moveClip(+ev.target.value)});
+document.addEventListener('change',ev=>{if(ev.target.id==='clS')moveClip(+ev.target.value,true)});
+/* iPhone 的滑桿只能拖把手，點其他地方沒反應，所以自己補：點哪裡，框就移到哪裡 */
+document.addEventListener('click',ev=>{
+  if(ev.target.id==='clS'&&CL){const b=ev.target.getBoundingClientRect(),t=(ev.clientX-b.left)/b.width*CL.dur;if(t<CL.s||t>CL.s+CL.n)moveClip(t-CL.n/2,true);return}
+  const d=ev.target.closest('button')?.dataset;if(!d||!CL)return;
+  if(d.cln!=null){Music.stop();CL.n=+d.cln;drawClip();if(CL.n)moveClip(CL.s,true)}
+  else if(d.clm)moveClip(CL.s+ +d.clm,true);
+  else if(d.clt)moveClip(+d.clt,true);
+  else if(d.clok){const x=clipSong();closeSheet();setSong(x);CL=null}
+});
 function setSong(x){song=x;drawSong();drawPreview();queueDraft()}
 let songSrc='sp';
 function srcChips(){return SP.on()?`<div class="chips" role="group" aria-label="從哪裡找歌"><button type="button" data-sgsrc="sp" aria-pressed="${songSrc==='sp'}">Spotify 整首</button><button type="button" data-sgsrc="ap" aria-pressed="${songSrc==='ap'}">Apple 試聽</button></div>`:''}
 function openSongs(){
   Music.stop();if(SP.on())SP.load();
-  const used=new Map();sorted().reverse().forEach(e=>{if(e.song&&!used.has(songKey(e.song)))used.set(songKey(e.song),e.song)});
+  const used=new Map();sorted().reverse().forEach(e=>{if(e.song&&!used.has(songId(e.song)))used.set(songId(e.song),e.song)});
   openSheet(`<div class="box"><div class="panel sg-pick"><h3>選一首歌</h3><div id="sgSrc">${srcChips()}</div><form class="sg-find" id="sgFind" autocomplete="off"><input type="text" id="sgQ" maxlength="60" enterkeyhint="search" placeholder="歌名或歌手" aria-label="歌名或歌手"><button type="submit" class="btn">搜尋</button></form><p class="sample" id="sgStatus" role="status"></p><div id="sgList">${used.size?'<h4>之前用過的歌</h4>'+[...used.values()].slice(0,8).map(x=>songRow(x)).join(''):''}</div><h4>${SP.on()?'其他':'想播整首'}</h4><div class="row"><button type="button" class="ghost" data-sgsp="1">${SP.on()?'Spotify 設定':'連接 Spotify'}</button><label class="pick"><input type="file" id="sgFile" accept="audio/*,.mp3,.m4a,.aac,.wav">＋ 放自己的音檔</label></div><p class="sample" style="margin-top:8px">${SP.on()?'Spotify 的歌可以播整首，Apple 的只有 30 秒試聽，都要有網路；搜尋的字會送到 Spotify 或 Apple。':'搜尋到的歌會播 Apple Music 的 30 秒試聽，要有網路；搜尋的字會送到 Apple。'}自己的音檔只存在這支手機，沒網路也能播。</p><div class="acts"><button type="button" data-close>取消</button></div></div></div>`);
 }
 function openSpotify(msg=''){
@@ -1255,7 +1326,7 @@ async function addSongFile(f){
   const good=await new Promise(ok=>{const t=new Audio();t.preload='metadata';t.onloadedmetadata=()=>ok(true);t.onerror=()=>ok(false);setTimeout(()=>ok(true),4000);t.src=u});
   URL.revokeObjectURL(u);
   if(!good)return say('這個檔案播不出來，請換成 mp3 或 m4a');
-  try{const lid='s'+newId();await KV.putImgAs(lid,b);if(!$('#sgFile'))return;closeSheet();setSong({lid,name:f.name.replace(/\.[^.]+$/,'')})}
+  try{const lid='s'+newId();await KV.putImgAs(lid,b);if(!$('#sgFile'))return;closeSheet();setSong({lid,name:f.name.replace(/\.[^.]+$/,'')});openClip()}
   catch{say('沒存成功，手機的空間可能滿了')}
 }
 /* 同一個音檔可以用在很多篇，所以不在刪日記時刪，而是打開 App 時把沒人用的清掉 */
@@ -1272,7 +1343,8 @@ document.addEventListener('click',ev=>{
   else if(d.spoff){SP.off();openSpotify('已經取消連接')}
   else if(d.spcopy){copyNow($('#spBack').textContent);b.textContent='複製好了'}
   else if(d.sgdrop){Music.stop();setSong(null)}
-  else if(d.sguse){const x=SONGS[d.sguse];closeSheet();setSong(x)}
+  else if(d.sguse){const x=SONGS[d.sguse];closeSheet();setSong(x);if(canClip(x))openClip()}
+  else if(d.sgclip)openClip()
 });
 document.addEventListener('input',ev=>{if(ev.target.id==='sgQ')typeSongs(ev)});
 document.addEventListener('compositionend',ev=>{if(ev.target.id==='sgQ')typeSongs()});
