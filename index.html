@@ -1149,7 +1149,7 @@ const SP=(()=>{
   const load=()=>sdk||=new Promise((ok,no)=>{
     if(window.Spotify)return ok();window.onSpotifyWebPlaybackSDKReady=ok;
     const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{sdk=null;s.remove();no(err('連不到 Spotify，看看有沒有連上網路'))};document.head.append(s)});
-  let authed=0,off=0,since=0;const VER='v29';
+  let authed=0,off=0,since=0;const VER='v30';
   /* 剛切斷就馬上連，Spotify 會一直說找不到這支手機，所以至少隔一秒半 */
   const calm=()=>Math.max(0,1500-(Date.now()-off));
   /* 重新登記：同一個播放器先切斷再連，iPhone 才不用再點一次；連不上才換新的 */
@@ -1158,7 +1158,7 @@ const SP=(()=>{
   const mine=x=>{const t=x?.track_window?.current_track;return!t||[t.uri,t.linked_from?.uri].includes(loaded)||t.uri===alias};let alias='';
   const make=()=>{
     if(pl)return;let ok,no;const wait=()=>{ready=new Promise((a,b)=>{ok=a;no=b});ready.catch(()=>{})};wait();
-    const p=pl=new Spotify.Player({name:'糰糰日記',volume:1,getOAuthToken:cb=>token().then(cb,()=>{})});p._wait=wait;
+    const p=pl=new Spotify.Player({name:'糰糰日記',volume:1,enableMediaSession:true,getOAuthToken:cb=>token().then(cb,()=>{})});p._wait=wait;
     const dead=t=>e=>{if(pl!==p)return;log('播放器停了：'+t+' '+(e?.message||''));no(err(t));drop();tell('error',t)};
     log('連線中 '+VER);p.addListener('ready',x=>{if(pl!==p)return;dev=x.device_id;since=Date.now();log('連上了 '+String(dev).slice(-4));ok();if(live&&again){const r=again;me.play(r.uri,r.clip).catch(e=>tell('error',e.say))}});
     /* 網路晃一下就會斷線。先留著同一個播放器重連，iPhone 才不用再點一次；真的接不回來才換新的 */
@@ -1263,7 +1263,15 @@ const Music=(()=>{
   let cur='',want=false,slow=false,again='',hush='';
   const on=k=>want&&cur===k;
   const paint=()=>document.querySelectorAll('[data-sg]').forEach(b=>{const k=b.dataset.sg;b.classList.toggle('on',on(k));b.classList.toggle('wait',on(k)&&slow);if(!on(k))Lyric.off(b)});
-  const start=()=>{const k=cur;want=true;document.querySelectorAll('.sg').forEach(b=>{Lyric.off(b);if(b.dataset.sg===k&&SONGS[k])b.lastElementChild.textContent=SONGS[k].name+(SONGS[k].artist?' · '+SONGS[k].artist:'')});const x=SONGS[k];if(x?.sp){slow=true;SP.play(x.sp,x.clip).then(paint,e=>{if(k===cur&&want)fail(e.say)});return paint()}
+  /* 靈動島和鎖定畫面：歌名配上自己選的主圖示。畫成 256 的小圖，太大張 iPhone 縮小時會變灰格子 */
+  let face='',faceOf=null;
+  const drawFace=async()=>{const h=mainIcon(),u=photoUrl(icons.main)||'data:image/svg+xml,'+encodeURIComponent(h.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" '));
+    if(faceOf===u)return;const i=new Image();i.src=u;await i.decode();const c=document.createElement('canvas'),g=c.getContext('2d'),m=Math.min(i.naturalWidth,i.naturalHeight);c.width=c.height=256;
+    g.fillStyle='#fffdf8';g.fillRect(0,0,256,256);g.drawImage(i,(i.naturalWidth-m)/2,(i.naturalHeight-m)/2,m,m,0,0,256,256);face=c.toDataURL('image/png');faceOf=u};
+  const island=x=>{if(!('mediaSession' in navigator&&window.MediaMetadata))return;
+    const put=()=>{if(want&&SONGS[cur]===x)navigator.mediaSession.metadata=new MediaMetadata({title:x.name,artist:x.artist||'糰糰日記',artwork:face?[{src:face,sizes:'256x256',type:'image/png'}]:[]})};
+    put();drawFace().then(put,()=>{})};
+  const start=()=>{const k=cur;want=true;island(SONGS[k]);document.querySelectorAll('.sg').forEach(b=>{Lyric.off(b);if(b.dataset.sg===k&&SONGS[k])b.lastElementChild.textContent=SONGS[k].name+(SONGS[k].artist?' · '+SONGS[k].artist:'')});const x=SONGS[k];if(x?.sp){slow=true;SP.play(x.sp,x.clip).then(paint,e=>{if(k===cur&&want)fail(e.say)});return paint()}
     slow=false;a.play().then(paint,e=>{if(k===cur&&e.name==='NotAllowedError'){want=false;paint()}});paint()};
   const stop=()=>{want=false;again='';a.pause();if(SONGS[cur]?.sp)SP.pause();paint()};
   const fail=t=>{const k=cur;stop();if(!SONGS[k]?.sp)cur='';const s=$('#sgStatus');if(s)s.textContent=t||'這首歌現在放不出來，看看有沒有連上網路';
@@ -1303,7 +1311,6 @@ const Music=(()=>{
       if(SONGS[cur]?.sp)SP.pause(true);
       const u=x.lid?KV.urls[x.lid]:SONGS[k].url;
       if(k!==cur){cur=k;again='';if(!u){want=true;return fail()}a.src=u}
-      if('mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:x.name,artist:x.artist||'糰糰日記'});
       start()},
     toggle(k){if(on(k))return stop();if(SONGS[k]?.sp){SP.push(SONGS[k].sp);SP.wake()}this.play(SONGS[k])},
     /* 打開本子的那一下先播一小段無聲的，讓之後翻頁時可以自動換歌 */
