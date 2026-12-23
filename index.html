@@ -266,6 +266,8 @@ html:has(#sheet:not([hidden])){overflow:hidden}
 .sg-art svg{position:relative;width:26px;height:26px;padding:6px;border-radius:50%;background:rgba(30,24,20,.62);fill:#fff}
 .sg-art .ps,.sg-art.on .pl0{display:none}.sg-art.on .ps{display:block}
 .sg-find{display:flex;gap:8px;margin:12px 0 4px}.sg-find .btn{flex:none;padding:0 18px}
+/* 結果變多變少時，搜尋框要停在原位，所以靠上不置中 */
+.sheet .box:has(#sgFind){margin-top:env(safe-area-inset-top)}
 .sg-pick h4{margin:14px 0 2px;font-size:13px;font-weight:400;color:var(--mute)}
 .sg-pick .sample:empty{display:none}
 .sg-link{color:#fff;font-size:14px;padding:6px}
@@ -1223,18 +1225,26 @@ async function spotifyBack(){
 async function spotifyFinish(code,state){
   try{await SP.finish(code,state);SP.load();songSrc='sp';openSpotify()}catch(e){openSpotify(e.say||'連不到 Spotify，看看有沒有連上網路')}
 }
-let songAsk=0;
+let songAsk=0,songT=0;const songHits=new Map();
+/* 邊打邊找：停一下下才問，注音還沒選好字時先不問。Apple 一分鐘只能問大約 20 次，所以等久一點 */
+function typeSongs(ev){clearTimeout(songT);if(ev?.isComposing)return;songT=setTimeout(findSongs,SP.on()&&songSrc==='sp'?350:700)}
 async function findSongs(){
-  const q=$('#sgQ').value.trim(),n=++songAsk;if(!q)return;
-  $('#sgQ').blur();$('#sgStatus').textContent='找歌中…';
-  let h='',msg='';
-  if(SP.on()&&songSrc==='sp'){try{h=(await SP.search(q)).map(x=>songRow(x)).join('');if(!h)msg='找不到這首歌，換個字試試'}catch(e){msg=e.say||'連不到 Spotify，看看有沒有連上網路'}}
-  else try{const l=(await apple('search',{term:q,entity:'song',country:'TW',lang:'zh_tw',limit:20})).filter(r=>r.kind==='song'&&r.previewUrl);
-    h=l.map(r=>songRow({id:r.trackId,name:r.trackName,artist:r.artistName,art:r.artworkUrl100||'',url:r.previewUrl,link:r.trackViewUrl||''})).join('');
-    if(!h)msg='找不到這首歌，換個字試試，或放自己的音檔';
-  }catch{msg='現在搜尋不到，看看有沒有連上網路，或先放自己的音檔'}
-  if(n!==songAsk||!$('#sgList'))return;
-  Music.stop();$('#sgStatus').textContent=msg;if(!msg)$('#sgList').innerHTML=h;
+  clearTimeout(songT);
+  const box=$('#sgList');if(!box)return;
+  const q=$('#sgQ').value.trim(),n=++songAsk,sp=SP.on()&&songSrc==='sp',key=(sp?'sp:':'ap:')+q.toLowerCase();
+  box._first??=box.innerHTML;
+  if(box.dataset.q===key){$('#sgStatus').textContent=box.dataset.say;return}
+  const show=(h,msg='')=>{if(box.querySelector('.sg-art.on'))Music.stop();$('#sgStatus').textContent=msg;box.innerHTML=h;box.dataset.q=key;box.dataset.say=msg};
+  if(!q){show(box._first);box.dataset.q='';return}
+  let l=songHits.get(key);
+  if(!l){
+    if(!box.dataset.q)$('#sgStatus').textContent='找歌中…';
+    try{l=sp?await SP.search(q):(await apple('search',{term:q,entity:'song',country:'TW',lang:'zh_tw',limit:20})).filter(r=>r.kind==='song'&&r.previewUrl).map(r=>({id:r.trackId,name:r.trackName,artist:r.artistName,art:r.artworkUrl100||'',url:r.previewUrl,link:r.trackViewUrl||''}));
+      songHits.set(key,l)}
+    catch(e){if(n===songAsk&&box.isConnected)$('#sgStatus').textContent=sp?e.say||'連不到 Spotify，看看有沒有連上網路':'現在搜尋不到，看看有沒有連上網路，或先放自己的音檔';return}
+    if(n!==songAsk||!box.isConnected)return;
+  }
+  show(l.map(x=>songRow(x)).join(''),l.length?'':sp?'找不到這首歌，換個字試試':'找不到這首歌，換個字試試，或放自己的音檔');
 }
 async function addSongFile(f){
   const say=t=>{const s=$('#sgStatus');if(s)s.textContent=t};
@@ -1264,7 +1274,9 @@ document.addEventListener('click',ev=>{
   else if(d.sgdrop){Music.stop();setSong(null)}
   else if(d.sguse){const x=SONGS[d.sguse];closeSheet();setSong(x)}
 });
-document.addEventListener('submit',ev=>{if(ev.target.id==='sgFind'){ev.preventDefault();findSongs()}
+document.addEventListener('input',ev=>{if(ev.target.id==='sgQ')typeSongs(ev)});
+document.addEventListener('compositionend',ev=>{if(ev.target.id==='sgQ')typeSongs()});
+document.addEventListener('submit',ev=>{if(ev.target.id==='sgFind'){ev.preventDefault();$('#sgQ').blur();findSongs()}
   else if(ev.target.id==='spForm'){ev.preventDefault();const c=$('#spCid').value.trim();if(!/^[0-9a-f]{32}$/i.test(c)){$('#spStatus').textContent='Client ID 是 32 個英文字母和數字，再複製一次看看';return}
     $('#spStatus').textContent='前往 Spotify…';SP.login(c).catch(()=>{$('#spStatus').textContent='打不開 Spotify，再試一次'})}
   else if(ev.target.id==='spCode'){ev.preventDefault();const[c,t]=$('#spPaste').value.trim().split(/\.(?=[^.]*$)/);spotifyFinish(c,t)}});
