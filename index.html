@@ -248,6 +248,11 @@ html:has(#sheet:not([hidden])){overflow:hidden}
 .sg.on i b{animation:sg-eq .9s ease-in-out infinite alternate}
 .sg.on i b:nth-child(2){animation-delay:-.5s}.sg.on i b:nth-child(3){animation-delay:-.25s}
 .sg.on{background:#fbe9e6;border-color:#c98a8f}
+.sg img{flex:none;width:22px;height:22px;border-radius:3px;object-fit:cover}
+.sg-wrap{display:flex;align-items:center;gap:8px;max-width:100%;flex:none;flex-wrap:wrap}
+.sg-src{position:relative;font-size:12px;color:#7a5a34;text-underline-offset:2px;white-space:nowrap}.sg-src:after{content:"";position:absolute;inset:-12px -6px}
+.sg-row small .sg-src{color:inherit;font-size:13px}
+.tk .sg-wrap{justify-content:center}
 .sg.add{border-style:dashed;opacity:.75}
 .tk .sg{align-self:center}
 @keyframes sg-eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
@@ -1053,10 +1058,13 @@ function card(e,no,edit){
    Spotify 的歌 {sp,name,artist,art,link}，要連接 Premium 帳號，可以播整首 */
 const SONGS={},songKey=x=>x?String(x.lid||x.sp||'t'+x.id):'';
 const songName=x=>esc(x.name)+(x.artist?' · '+esc(x.artist):'');
+const spLink=x=>x.sp&&/^https:/.test(x.link||'')?`<a class="sg-src" href="${esc(x.link)}" target="_blank" rel="noopener">Spotify ↗</a>`:'';
 function songChip(x,edit){
   if(!x)return edit?'<button type="button" class="sg add" data-sgopen="1">♪ 放一首歌</button>':'';
   const k=songKey(x);SONGS[k]=x;
-  return `<button type="button" class="sg${Music.on(k)?' on':''}" data-sg="${esc(k)}" aria-label="播放或暫停：${songName(x)}"><i><b></b><b></b><b></b></i><span>${songName(x)}</span></button>`;
+  /* Spotify 規定：放歌時要顯示專輯封面、註明來源，並連回 Spotify */
+  const pic=x.sp&&/^https:/.test(x.art||'')?`<img src="${esc(x.art)}" alt="">`:'',src=spLink(x);
+  return `${src?'<div class="sg-wrap">':''}<button type="button" class="sg${Music.on(k)?' on':''}" data-sg="${esc(k)}" aria-label="播放或暫停：${songName(x)}"><i><b></b><b></b><b></b></i>${pic}<span>${songName(x)}</span></button>${src?src+'</div>':''}`;
 }
 const songLink=x=>x&&/^https:/.test(x.link||'')?`<a class="sg-link" href="${esc(x.link)}" target="_blank" rel="noopener">${x.sp?'在 Spotify 打開':'在 Apple Music 聽整首'}</a>`:'';
 /* ---------- Spotify：用你自己的 Premium 帳號播整首 ---------- */
@@ -1186,7 +1194,7 @@ async function apple(path,q){
 }
 function songRow(x,btn){
   const k=songKey(x);SONGS[k]=SONGS[k]||x;
-  return `<div class="sg-row"><button type="button" class="sg-art${Music.on(k)?' on':''}" data-sg="${esc(k)}" aria-label="試聽 ${esc(x.name)}">${x.art?`<img src="${esc(x.art)}" alt="">`:''}<svg class="pl0" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="ps" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><div><b>${esc(x.name)}</b><small>${esc(x.artist||'自己的音檔')}</small></div>${btn||`<button type="button" class="use" data-sguse="${esc(k)}">選這首</button>`}</div>`;
+  return `<div class="sg-row"><button type="button" class="sg-art${Music.on(k)?' on':''}" data-sg="${esc(k)}" aria-label="試聽 ${esc(x.name)}">${x.art?`<img src="${esc(x.art)}" alt="">`:''}<svg class="pl0" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="ps" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><div><b>${esc(x.name)}</b><small>${spLink(x)?spLink(x)+' · ':''}${esc(x.artist||'自己的音檔')}</small></div>${btn||`<button type="button" class="use" data-sguse="${esc(k)}">選這首</button>`}</div>`;
 }
 function drawSong(){
   $('#song').innerHTML=song?songRow(song,'<div class="row"><button type="button" class="use" data-sgopen="1">換一首</button><button type="button" class="use" data-sgdrop="1" aria-label="拿掉這首歌">✕</button></div>'):'<button type="button" class="ghost" data-sgopen="1">♪ 選一首歌</button>';
@@ -1643,7 +1651,7 @@ function openReader(){
       s.addEventListener('touchmove',moveDrag,{passive:false});
       s.addEventListener('touchend',endDrag);s.addEventListener('touchcancel',endDrag);
     }else{
-      s.addEventListener('pointerdown',e=>{if(e.target.closest('.sg'))return;startDrag(e);if(drag)try{s.setPointerCapture(e.pointerId)}catch{}});
+      s.addEventListener('pointerdown',e=>{if(e.target.closest('.sg,.sg-src'))return;startDrag(e);if(drag)try{s.setPointerCapture(e.pointerId)}catch{}});
       s.addEventListener('pointermove',moveDrag);s.addEventListener('pointerup',endDrag);s.addEventListener('pointercancel',endDrag);
     }
   };
