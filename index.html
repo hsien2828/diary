@@ -264,6 +264,9 @@ html:has(#sheet:not([hidden])){overflow:hidden}
 .sg-pick h4{margin:14px 0 2px;font-size:13px;font-weight:400;color:var(--mute)}
 .sg-pick .sample:empty{display:none}
 .sg-link{color:#fff;font-size:14px;padding:6px}
+.sg-pick .chips{padding:12px 0 0}.sg-pick .chips+.sg-find{margin-top:8px}
+.sg-sp ol{margin:8px 0 12px;padding-inline-start:22px;font-size:15px}.sg-sp li{margin:8px 0;overflow-wrap:anywhere}.sg-sp li a{color:var(--acc)}
+.sg-sp code{display:block;font:14px/1.5 ui-monospace,Menlo,monospace;background:var(--acc2);border-radius:10px;padding:8px 10px;margin:4px 0;-webkit-user-select:all;user-select:all}
 .nav .snd[aria-pressed=false]{opacity:.5;text-decoration:line-through}
 /* notebook covers */
 .nbw{container-type:inline-size;width:100%}
@@ -1046,25 +1049,96 @@ function card(e,no,edit){
 }
 
 /* ---------- 配樂 ---------- */
-/* 一首歌有兩種：從 Apple 搜尋來的 {id,name,artist,art,url,link}，只有 30 秒試聽；自己的音檔 {lid,name}，存在手機裡，可以播整首 */
-const SONGS={},songKey=x=>x?String(x.lid||'t'+x.id):'';
+/* 一首歌有三種：從 Apple 搜尋來的 {id,name,artist,art,url,link}，只有 30 秒試聽；自己的音檔 {lid,name}，存在手機裡；
+   Spotify 的歌 {sp,name,artist,art,link}，要連接 Premium 帳號，可以播整首 */
+const SONGS={},songKey=x=>x?String(x.lid||x.sp||'t'+x.id):'';
 const songName=x=>esc(x.name)+(x.artist?' · '+esc(x.artist):'');
 function songChip(x,edit){
   if(!x)return edit?'<button type="button" class="sg add" data-sgopen="1">♪ 放一首歌</button>':'';
   const k=songKey(x);SONGS[k]=x;
   return `<button type="button" class="sg${Music.on(k)?' on':''}" data-sg="${esc(k)}" aria-label="播放或暫停：${songName(x)}"><i><b></b><b></b><b></b></i><span>${songName(x)}</span></button>`;
 }
-const songLink=x=>x&&/^https:/.test(x.link||'')?`<a class="sg-link" href="${esc(x.link)}" target="_blank" rel="noopener">在 Apple Music 聽整首</a>`:'';
+const songLink=x=>x&&/^https:/.test(x.link||'')?`<a class="sg-link" href="${esc(x.link)}" target="_blank" rel="noopener">${x.sp?'在 Spotify 打開':'在 Apple Music 聽整首'}</a>`:'';
+/* ---------- Spotify：用你自己的 Premium 帳號播整首 ---------- */
+/* 連線資料只存在這支手機的 tt.spotify：{cid 登記的編號, at 通行碼, exp 到期時間, rt 換新通行碼用}，不會放進備份 */
+const SP=(()=>{
+  const BACK=location.origin+location.pathname.replace(/index\.html$/,''),SCOPE='streaming user-read-email user-read-private user-modify-playback-state';
+  const get=()=>ls.get('tt.spotify',null)||{},put=x=>ls.set('tt.spotify',{...get(),...x});
+  const err=(t,code)=>Object.assign(new Error(t),{say:t,code});
+  let pl=null,dev='',ready=null,sdk=null,asking=null,loaded='',seq=0,tell=()=>{};
+  const form=async b=>{
+    const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:get().cid,...b})}),j=await r.json().catch(()=>({}));
+    if(!r.ok){if(j.error==='invalid_grant')put({at:'',rt:''});
+      throw err(j.error==='invalid_client'?'Client ID 不對，請再檢查一次':j.error==='invalid_grant'?'Spotify 的連線過期了，請重新連接':'Spotify 現在沒有回應，等一下再試')}
+    await put({at:j.access_token,exp:Date.now()+(j.expires_in-60)*1000,...(j.refresh_token?{rt:j.refresh_token}:{})});return j.access_token};
+  const token=async()=>{const x=get();if(!x.rt)throw err('要先連接 Spotify');if(x.at&&Date.now()<x.exp)return x.at;
+    return asking||=form({grant_type:'refresh_token',refresh_token:x.rt}).finally(()=>asking=null)};
+  const api=async(path,opt={})=>{
+    const r=await fetch('https://api.spotify.com/v1/'+path,{...opt,headers:{Authorization:'Bearer '+await token(),...(opt.body?{'Content-Type':'application/json'}:{})}});
+    if(r.ok)return r.status===200?r.json().catch(()=>null):null;
+    if(r.status===401)put({at:''});
+    throw err(r.status===403?'Spotify 不讓這個帳號播放，請確認是 Premium，而且是登記糰糰的那個帳號':r.status===429?'Spotify 說問太多次了，等一下再試':'Spotify 現在沒有回應，等一下再試',r.status)};
+  /* 播放程式要先載好，點下去的那一刻才來得及叫醒它 */
+  const load=()=>sdk||=new Promise((ok,no)=>{
+    if(window.Spotify)return ok();window.onSpotifyWebPlaybackSDKReady=ok;
+    const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{sdk=null;s.remove();no(err('連不到 Spotify，看看有沒有連上網路'))};document.head.append(s)});
+  const make=()=>{
+    if(pl)return;let ok,no;ready=new Promise((a,b)=>{ok=a;no=b});ready.catch(()=>{});
+    const p=pl=new Spotify.Player({name:'糰糰日記',volume:1,getOAuthToken:cb=>token().then(cb,()=>{})});
+    const dead=t=>()=>{if(pl!==p)return;no(err(t));drop();tell('error',t)};
+    p.addListener('ready',x=>{dev=x.device_id;ok()});
+    p.addListener('not_ready',()=>{if(pl===p){drop();tell('blocked')}});
+    p.addListener('initialization_error',dead('這支手機的瀏覽器不能播 Spotify'));
+    p.addListener('authentication_error',dead('Spotify 的連線過期了，請重新連接'));
+    p.addListener('account_error',dead('Spotify 要 Premium 才能播整首'));
+    p.addListener('playback_error',()=>tell('error','這首歌現在放不出來'));
+    p.addListener('autoplay_failed',()=>tell('blocked'));
+    p.addListener('player_state_changed',st=>{const t=st?.track_window?.current_track;if(!t||!loaded)return;
+      const mine=t.uri===loaded||t.linked_from?.uri===loaded;
+      if(mine&&!st.paused)p._heard=loaded;
+      else if(p._heard===loaded&&!st.loading&&(!mine||st.position===0)){if(!mine&&!st.paused)p.pause();p._heard='';loaded='';tell('ended')}});
+    p.connect().then(y=>{if(!y)dead('連不上 Spotify，等一下再試')()})};
+  const drop=()=>{const p=pl;pl=null;dev='';loaded='';ready=null;try{p?.disconnect()}catch{}};
+  const until=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(err('連不上 Spotify，等一下再試')),ms))]);
+  return{
+    back:BACK,on:()=>!!get().rt,cid:()=>get().cid||'',load:()=>load().catch(()=>{}),
+    listen(f){tell=f},
+    /* 一定要在手指點下去的當下叫 */
+    wake(){if(!get().rt)return;if(window.Spotify){make();try{pl.activateElement()?.catch?.(()=>{})}catch{}}else load().catch(()=>{})},
+    async play(uri){
+      const n=++seq;await token();
+      if(pl&&loaded===uri){await pl.resume();if(n!==seq)pl?.pause();return}
+      await until(load(),9000);
+      for(let i=0;i<2;i++){
+        if(n!==seq)return;make();await until(ready,12000);if(n!==seq)return;
+        try{pl._heard='';loaded=uri;await api('me/player/play?device_id='+dev,{method:'PUT',body:JSON.stringify({uris:[uri]})});if(n!==seq&&!loaded)pl?.pause();return}
+        catch(e){loaded='';if(e.code!==404||i)throw e;drop()}
+      }},
+    pause(forget){seq++;if(forget)loaded='';try{pl?.pause()?.catch?.(()=>{})}catch{}},
+    async search(q){const j=await api('search?'+new URLSearchParams({q,type:'track',limit:10}));
+      return(j?.tracks?.items||[]).filter(Boolean).map(t=>({sp:t.uri,name:t.name,artist:t.artists.map(a=>a.name).join('、'),art:(t.album?.images||[]).at(-2)?.url||t.album?.images?.[0]?.url||'',link:t.external_urls?.spotify||''}))},
+    async login(cid){
+      const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[x%62]).join('');
+      const v=rnd(64),state=rnd(16),h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+      await put({cid,v,state});flushDraft();
+      location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:BACK,scope:SCOPE,state,code_challenge_method:'S256',code_challenge:btoa(String.fromCharCode(...h)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}))},
+    pending:()=>!!get().v,
+    async finish(code,state){const x=get();if(!x.v||state!==x.state)throw err('這次的連接對不起來，請重新按一次連接');
+      await put({v:'',state:''});await form({grant_type:'authorization_code',code,redirect_uri:BACK,code_verifier:x.v})},
+    off(){drop();ls.set('tt.spotify',{cid:get().cid})}
+  };
+})();
 /* 整個 App 只用這一個播放器：iPhone 要手指點過才准出聲，同一個播放器點過一次，之後翻頁換歌才放得出來 */
 const Music=(()=>{
   const a=new Audio();a.loop=true;
   let cur='',want=false,again='',hush='';
   const on=k=>want&&cur===k;
   const paint=()=>document.querySelectorAll('[data-sg]').forEach(b=>b.classList.toggle('on',on(b.dataset.sg)));
-  const start=()=>{const k=cur;want=true;document.querySelectorAll('.sg').forEach(b=>{if(b.dataset.sg===k&&SONGS[k])b.lastElementChild.textContent=SONGS[k].name+(SONGS[k].artist?' · '+SONGS[k].artist:'')});a.play().then(paint,e=>{if(k===cur&&e.name==='NotAllowedError'){want=false;paint()}});paint()};
-  const stop=()=>{want=false;again='';a.pause();paint()};
-  const fail=()=>{const k=cur;stop();cur='';const s=$('#sgStatus');if(s)s.textContent='這首歌現在放不出來，看看有沒有連上網路';
-    else document.querySelectorAll('.sg').forEach(b=>{if(b.dataset.sg===k)b.lastElementChild.textContent='現在放不出來，點一下再試'})};
+  const start=()=>{const k=cur;want=true;document.querySelectorAll('.sg').forEach(b=>{if(b.dataset.sg===k&&SONGS[k])b.lastElementChild.textContent=SONGS[k].name+(SONGS[k].artist?' · '+SONGS[k].artist:'')});const x=SONGS[k];if(x?.sp){SP.play(x.sp).then(paint,e=>{if(k===cur&&want)fail(e.say)});return paint()}
+    a.play().then(paint,e=>{if(k===cur&&e.name==='NotAllowedError'){want=false;paint()}});paint()};
+  const stop=()=>{want=false;again='';a.pause();if(SONGS[cur]?.sp)SP.pause();paint()};
+  const fail=t=>{const k=cur;stop();cur='';const s=$('#sgStatus');if(s)s.textContent=t||'這首歌現在放不出來，看看有沒有連上網路';
+    else document.querySelectorAll('.sg').forEach(b=>{if(b.dataset.sg===k)b.lastElementChild.textContent=t||'現在放不出來，點一下再試'})};
   a.addEventListener('error',async()=>{
     const k=cur,x=SONGS[k];if(!k||!want)return;
     /* 試聽的網址可能會換，用歌曲編號再問一次新的 */
@@ -1075,19 +1149,25 @@ const Music=(()=>{
       SONGS[k]={...x,url:n.previewUrl};a.src=n.previewUrl;start();
     }catch{if(k===cur&&want)fail()}
   });
+  SP.listen((ev,t)=>{if(!want||!SONGS[cur]?.sp)return;if(ev==='error')fail(t);else{want=false;paint()}});
   /* 離開 App 就暫停，回來再接著播 */
   let back=false;
-  addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){back=want;if(want){a.pause();want=false;paint()}}else if(back){back=false;if(cur)start()}});
+  addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){back=want;if(want){a.pause();if(SONGS[cur]?.sp)SP.pause();want=false;paint()}}else if(back){back=false;if(cur)start()}});
   return{on,
     stop(){back=false;stop()},
     play(x){const k=songKey(x);if(!k)return stop();if(on(k))return;
-      SONGS[k]=SONGS[k]||x;const u=x.lid?KV.urls[x.lid]:SONGS[k].url;
+      SONGS[k]=SONGS[k]||x;
+      if(x.sp){if(k!==cur){stop();cur=k}return start()}
+      if(SONGS[cur]?.sp)SP.pause(true);
+      const u=x.lid?KV.urls[x.lid]:SONGS[k].url;
       if(k!==cur){cur=k;again='';if(!u){want=true;return fail()}a.src=u}
       if('mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:x.name,artist:x.artist||'糰糰日記'});
       start()},
-    toggle(k){on(k)?stop():this.play(SONGS[k])},
+    toggle(k){if(on(k))return stop();if(SONGS[k]?.sp)SP.wake();this.play(SONGS[k])},
     /* 打開本子的那一下先播一小段無聲的，讓之後翻頁時可以自動換歌 */
-    unlock(){
+    unlock(list){
+      if(list.some(x=>x.sp))SP.wake();
+      if(list.every(x=>x.sp)){cur='';want=false;return}
       if(!hush){const n=2000,v=new DataView(new ArrayBuffer(44+n)),t=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
         t(0,'RIFF');v.setUint32(4,36+n,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);t(36,'data');v.setUint32(40,n,true);
         for(let i=0;i<n;i++)v.setUint8(44+i,128);hush=URL.createObjectURL(new Blob([v],{type:'audio/wav'}))}
@@ -1112,17 +1192,36 @@ function drawSong(){
   $('#song').innerHTML=song?songRow(song,'<div class="row"><button type="button" class="use" data-sgopen="1">換一首</button><button type="button" class="use" data-sgdrop="1" aria-label="拿掉這首歌">✕</button></div>'):'<button type="button" class="ghost" data-sgopen="1">♪ 選一首歌</button>';
 }
 function setSong(x){song=x;drawSong();drawPreview();queueDraft()}
+let songSrc='sp';
+function srcChips(){return SP.on()?`<div class="chips" role="group" aria-label="從哪裡找歌"><button type="button" data-sgsrc="sp" aria-pressed="${songSrc==='sp'}">Spotify 整首</button><button type="button" data-sgsrc="ap" aria-pressed="${songSrc==='ap'}">Apple 試聽</button></div>`:''}
 function openSongs(){
-  Music.stop();
+  Music.stop();if(SP.on())SP.load();
   const used=new Map();sorted().reverse().forEach(e=>{if(e.song&&!used.has(songKey(e.song)))used.set(songKey(e.song),e.song)});
-  openSheet(`<div class="box"><div class="panel sg-pick"><h3>選一首歌</h3><form class="sg-find" id="sgFind" autocomplete="off"><input type="text" id="sgQ" maxlength="60" enterkeyhint="search" placeholder="歌名或歌手" aria-label="歌名或歌手"><button type="submit" class="btn">搜尋</button></form><p class="sample" id="sgStatus" role="status"></p><div id="sgList">${used.size?'<h4>之前用過的歌</h4>'+[...used.values()].slice(0,8).map(x=>songRow(x)).join(''):''}</div><h4>想播整首</h4><label class="pick"><input type="file" id="sgFile" accept="audio/*,.mp3,.m4a,.aac,.wav">＋ 放自己的音檔</label><p class="sample">搜尋到的歌會播 Apple Music 的 30 秒試聽，要有網路；搜尋的字會送到 Apple。自己的音檔只存在這支手機，沒網路也能播。</p><div class="acts"><button type="button" data-close>取消</button></div></div></div>`);
+  openSheet(`<div class="box"><div class="panel sg-pick"><h3>選一首歌</h3><div id="sgSrc">${srcChips()}</div><form class="sg-find" id="sgFind" autocomplete="off"><input type="text" id="sgQ" maxlength="60" enterkeyhint="search" placeholder="歌名或歌手" aria-label="歌名或歌手"><button type="submit" class="btn">搜尋</button></form><p class="sample" id="sgStatus" role="status"></p><div id="sgList">${used.size?'<h4>之前用過的歌</h4>'+[...used.values()].slice(0,8).map(x=>songRow(x)).join(''):''}</div><h4>${SP.on()?'其他':'想播整首'}</h4><div class="row"><button type="button" class="ghost" data-sgsp="1">${SP.on()?'Spotify 設定':'連接 Spotify'}</button><label class="pick"><input type="file" id="sgFile" accept="audio/*,.mp3,.m4a,.aac,.wav">＋ 放自己的音檔</label></div><p class="sample" style="margin-top:8px">${SP.on()?'Spotify 的歌可以播整首，Apple 的只有 30 秒試聽，都要有網路；搜尋的字會送到 Spotify 或 Apple。':'搜尋到的歌會播 Apple Music 的 30 秒試聽，要有網路；搜尋的字會送到 Apple。'}自己的音檔只存在這支手機，沒網路也能播。</p><div class="acts"><button type="button" data-close>取消</button></div></div></div>`);
+}
+function openSpotify(msg=''){
+  Music.stop();
+  openSheet(`<div class="box"><div class="panel sg-pick sg-sp">${SP.on()?`<h3>Spotify 已經連上了</h3><p class="sample" id="spStatus" role="status">${esc(msg)}</p><p>搜尋 Spotify 的歌，翻到那一頁就會播整首。</p><div class="acts"><button type="button" data-sgopen="1">去選歌</button><button type="button" class="danger" data-spoff="1">取消連接</button></div>`:`<h3>連接 Spotify</h3><p class="sample">要 Premium 帳號，不用另外付錢。只要做一次，連線資料只存在這支手機。</p><ol><li>打開 <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify 開發者網站</a>，用你平常聽歌的帳號登入</li><li>按 <b>Create app</b>，名稱和說明隨便填，例如 my diary</li><li><b>Redirect URI</b> 貼上這一行，按 Add：<code id="spBack">${esc(SP.back)}</code><button type="button" class="ghost" data-spcopy="1">複製</button></li><li>如果問要用哪些 API，勾 <b>Web API</b> 和 <b>Web Playback SDK</b>，再勾同意條款，按 <b>Save</b></li><li>把畫面上的 <b>Client ID</b> 複製過來，貼在下面</li></ol><form class="sg-find" id="spForm" autocomplete="off"><input type="text" id="spCid" maxlength="64" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Client ID" aria-label="Client ID" value="${esc(SP.cid())}"><button type="submit" class="btn">連接</button></form><p class="sample" id="spStatus" role="status">${esc(msg)}</p>${SP.pending()?'<p class="sample">如果剛剛登入後跑到 Safari，把那裡給你的連接碼貼在這裡：</p><form class="sg-find" id="spCode" autocomplete="off"><input type="text" id="spPaste" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="連接碼" aria-label="連接碼"><button type="submit" class="btn">完成</button></form>':''}<div class="acts"><button type="button" data-sgopen="1">返回</button></div>`}</div></div>`);
+}
+/* 從 Spotify 登入回來時，網址後面會帶著一次用的連接碼 */
+async function spotifyBack(){
+  const q=new URLSearchParams(location.search),code=q.get('code'),state=q.get('state');if(!state||!(code||q.get('error')))return false;
+  history.replaceState(null,'',location.pathname+'#write');route();
+  if(!code){openSpotify('你剛剛沒有同意連接，想連的話再按一次');return true}
+  /* 主畫面的 App 和 Safari 的資料是分開的：如果回到了 Safari，就請使用者把碼帶回 App */
+  if(!SP.pending()){openSheet(`<div class="box"><div class="panel sg-sp"><h3>快好了</h3><p>複製這個連接碼，回到主畫面的糰糰，在「連接 Spotify」那一頁貼上。</p><code id="spBack">${esc(code+'.'+state)}</code><div class="acts"><button type="button" class="btn" data-spcopy="1">複製連接碼</button></div></div></div>`);return true}
+  await spotifyFinish(code,state);return true;
+}
+async function spotifyFinish(code,state){
+  try{await SP.finish(code,state);SP.load();songSrc='sp';openSpotify()}catch(e){openSpotify(e.say||'連不到 Spotify，看看有沒有連上網路')}
 }
 let songAsk=0;
 async function findSongs(){
   const q=$('#sgQ').value.trim(),n=++songAsk;if(!q)return;
   $('#sgQ').blur();$('#sgStatus').textContent='找歌中…';
   let h='',msg='';
-  try{const l=(await apple('search',{term:q,entity:'song',country:'TW',lang:'zh_tw',limit:20})).filter(r=>r.kind==='song'&&r.previewUrl);
+  if(SP.on()&&songSrc==='sp'){try{h=(await SP.search(q)).map(x=>songRow(x)).join('');if(!h)msg='找不到這首歌，換個字試試'}catch(e){msg=e.say||'連不到 Spotify，看看有沒有連上網路'}}
+  else try{const l=(await apple('search',{term:q,entity:'song',country:'TW',lang:'zh_tw',limit:20})).filter(r=>r.kind==='song'&&r.previewUrl);
     h=l.map(r=>songRow({id:r.trackId,name:r.trackName,artist:r.artistName,art:r.artworkUrl100||'',url:r.previewUrl,link:r.trackViewUrl||''})).join('');
     if(!h)msg='找不到這首歌，換個字試試，或放自己的音檔';
   }catch{msg='現在搜尋不到，看看有沒有連上網路，或先放自己的音檔'}
@@ -1150,10 +1249,17 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.sg)Music.toggle(d.sg);
   else if(d.sgopen)openSongs();
+  else if(d.sgsrc){songSrc=d.sgsrc;$('#sgSrc').innerHTML=srcChips();if($('#sgQ').value.trim())findSongs()}
+  else if(d.sgsp)openSpotify();
+  else if(d.spoff){SP.off();openSpotify('已經取消連接')}
+  else if(d.spcopy){copyNow($('#spBack').textContent);b.textContent='複製好了'}
   else if(d.sgdrop){Music.stop();setSong(null)}
   else if(d.sguse){const x=SONGS[d.sguse];closeSheet();setSong(x)}
 });
-document.addEventListener('submit',ev=>{if(ev.target.id==='sgFind'){ev.preventDefault();findSongs()}});
+document.addEventListener('submit',ev=>{if(ev.target.id==='sgFind'){ev.preventDefault();findSongs()}
+  else if(ev.target.id==='spForm'){ev.preventDefault();const c=$('#spCid').value.trim();if(!/^[0-9a-f]{32}$/i.test(c)){$('#spStatus').textContent='Client ID 是 32 個英文字母和數字，再複製一次看看';return}
+    $('#spStatus').textContent='前往 Spotify…';SP.login(c).catch(()=>{$('#spStatus').textContent='打不開 Spotify，再試一次'})}
+  else if(ev.target.id==='spCode'){ev.preventDefault();const[c,t]=$('#spPaste').value.trim().split(/\.(?=[^.]*$)/);spotifyFinish(c,t)}});
 document.addEventListener('change',ev=>{if(ev.target.id==='sgFile'&&ev.target.files?.[0])addSongFile(ev.target.files[0])});
 
 /* ---------- write ---------- */
@@ -1501,7 +1607,7 @@ function openReader(){
       requestAnimationFrame(()=>requestAnimationFrame(()=>{ob.classList.remove('shut');fit();spin(cvl,0,-180,()=>{cvw.hidden=true;lb.style.visibility='';busy=false})}))}
     r._shut=done=>{if(busy||!slow){done();return}
       busy=true;cvw.hidden=false;cvl.style.setProperty('--bk',lb.style.getPropertyValue('--lp'));lb.style.visibility='hidden';ob.classList.add('shut');fit(true);ringMove(true);spin(cvl,-180,0,done)};
-    const snd=$('#sndBk');if(snd)snd.onclick=()=>{prefs={...prefs,quiet:!prefs.quiet};saveCfg('cfg-prefs',prefs);snd.setAttribute('aria-pressed',String(!prefs.quiet));Music.play(prefs.quiet?null:tunes[i])};
+    const snd=$('#sndBk');if(snd)snd.onclick=()=>{prefs={...prefs,quiet:!prefs.quiet};saveCfg('cfg-prefs',prefs);snd.setAttribute('aria-pressed',String(!prefs.quiet));if(!prefs.quiet)SP.wake();Music.play(prefs.quiet?null:tunes[i])};
     $('#pprev').onclick=()=>go(-1);$('#pnext').onclick=()=>go(1);
     r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go,j=marks.findIndex(x=>String(x)===g);if(j>=0)goto(j)});
     s.onkeydown=e=>{if(e.key==='ArrowLeft'){go(-1);e.preventDefault()}if(e.key==='ArrowRight'){go(1);e.preventDefault()}};
@@ -1541,7 +1647,7 @@ function openReader(){
       s.addEventListener('pointermove',moveDrag);s.addEventListener('pointerup',endDrag);s.addEventListener('pointercancel',endDrag);
     }
   };
-  if(!prefs.quiet&&list.some(e=>e.song))Music.unlock();
+  {const l=list.map(e=>e.song).filter(Boolean);if(!prefs.quiet&&l.length)Music.unlock(l)}
   const st=$('#stage');
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){show(false);return}
   st.classList.add('unsnap');$('#openBk').disabled=true;
@@ -2165,7 +2271,7 @@ async function importBackup(f){
 }
 document.addEventListener('click',ev=>{if(ev.target.closest?.('#bkExport'))exportBackup()});
 document.addEventListener('change',ev=>{if(ev.target.id==='bkImport'&&ev.target.files?.[0])importBackup(ev.target.files[0])});
-function boot(){sweepSongs();setTouchIcon();Splash.ready();dumpPrompt()}
+function boot(){sweepSongs();setTouchIcon();Splash.ready();if(SP.on()&&entries.some(e=>e.song?.sp))SP.load();spotifyBack().then(y=>{if(!y)dumpPrompt()})}
 boot();
 });
 </script>
