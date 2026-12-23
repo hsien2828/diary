@@ -1148,14 +1148,20 @@ const SP=(()=>{
   const load=()=>sdk||=new Promise((ok,no)=>{
     if(window.Spotify)return ok();window.onSpotifyWebPlaybackSDKReady=ok;
     const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{sdk=null;s.remove();no(err('連不到 Spotify，看看有沒有連上網路'))};document.head.append(s)});
-  let authed=0;
+  let authed=0,off=0,since=0;const VER='v26';
+  /* 剛切斷就馬上連，Spotify 會一直說找不到這支手機，所以至少隔一秒半 */
+  const calm=()=>Math.max(0,1500-(Date.now()-off));
+  /* 重新登記：同一個播放器先切斷再連，iPhone 才不用再點一次；連不上才換新的 */
+  const redo=async p=>{log('重新登記');dev='';keep();stale=false;p._wait();off=Date.now();try{p.disconnect()}catch{}
+    await nap(calm());if(pl!==p||dev)return;p.connect().catch(()=>{});await nap(5000);if(pl!==p||dev)return;log('沒接上，換新的播放器');drop();make()};
+  const mine=x=>{const t=x?.track_window?.current_track;return!t||[t.uri,t.linked_from?.uri].includes(loaded)||t.uri===alias};let alias='';
   const make=()=>{
-    if(pl)return;let ok,no;ready=new Promise((a,b)=>{ok=a;no=b});ready.catch(()=>{});
-    const p=pl=new Spotify.Player({name:'糰糰日記',volume:1,getOAuthToken:cb=>token().then(cb,()=>{})});
+    if(pl)return;let ok,no;const wait=()=>{ready=new Promise((a,b)=>{ok=a;no=b});ready.catch(()=>{})};wait();
+    const p=pl=new Spotify.Player({name:'糰糰日記',volume:1,getOAuthToken:cb=>token().then(cb,()=>{})});p._wait=wait;
     const dead=t=>e=>{if(pl!==p)return;log('播放器停了：'+t+' '+(e?.message||''));no(err(t));drop();tell('error',t)};
-    log('連線中');p.addListener('ready',x=>{if(pl!==p)return;dev=x.device_id;log('連上了');ok();if(live&&again){const r=again;me.play(r.uri,r.clip).catch(e=>tell('error',e.say))}});
+    log('連線中 '+VER);p.addListener('ready',x=>{if(pl!==p)return;dev=x.device_id;since=Date.now();log('連上了 '+String(dev).slice(-4));ok();if(live&&again){const r=again;me.play(r.uri,r.clip).catch(e=>tell('error',e.say))}});
     /* 網路晃一下就會斷線。先留著同一個播放器重連，iPhone 才不用再點一次；真的接不回來才換新的 */
-    p.addListener('not_ready',async()=>{if(pl!==p||!dev)return;log('斷線，自己重連');dev='';keep();ready=new Promise((a,b)=>{ok=a;no=b});ready.catch(()=>{});if(live)tell('lost');
+    p.addListener('not_ready',async()=>{if(pl!==p||!dev)return;log('斷線，自己重連');dev='';keep();wait();if(live)tell('lost');
       for(const ms of[1200,3000,5000]){await nap(ms);for(let i=0;i<60&&!navigator.onLine;i++)await nap(1000);if(pl!==p||dev)return;log('再連一次');p.connect().catch(()=>{})}
       await nap(4000);if(pl!==p||dev)return;
       log('接不回來，換新的播放器');drop();if(!live)return;make();until(ready,12000).catch(e=>{if(live&&!dev)tell('error','Spotify 斷線了，點一下重新連')})});
@@ -1172,57 +1178,65 @@ const SP=(()=>{
       if(mine)mark(st);
       if(mine&&!st.paused)p._heard=loaded;
       else if(p._heard===loaded&&!st.loading&&(!mine||st.position===0)){if(!mine&&!st.paused)p.pause();p._heard='';loaded='';tell('ended')}});
-    p.connect().then(y=>{if(!y)dead('連不上 Spotify，等一下再試')()})};
-  const drop=()=>{const p=pl;pl=null;dev='';loaded='';ready=null;stale=false;try{p?.disconnect()}catch{}};
-  /* App 放在背景一陣子，iPhone 會切斷連線但不會通知，所以一回來就先換一個新的播放器連好 */
-  let gone=0;addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')gone=Date.now();else if(pl&&gone&&Date.now()-gone>30000){log('從背景回來，重新連');keep();drop();make()}});
+    const go=()=>{if(pl===p)p.connect().then(y=>{if(!y)dead('連不上 Spotify，等一下再試')()})},ms=calm();ms?setTimeout(go,ms):go()};
+  const drop=()=>{const p=pl;pl=null;dev='';loaded='';ready=null;stale=false;if(p){off=Date.now();try{p.disconnect()}catch{}}};
+  /* App 放在背景一陣子，iPhone 會切斷連線但不會通知，所以一回來就先重新登記 */
+  let gone=0;addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')gone=Date.now();else if(pl&&gone&&Date.now()-gone>30000){log('從背景回來');redo(pl)}});
   /* Spotify 說好不代表真的有聲音：看時間有沒有在走，沒有就再推一次，還是沒有就請人點一下 */
   const watch=async n=>{let last=-1,got=false;
     for(let i=0;i<14;i++){
       await nap(400);if(n!==seq||!live||!pl)return;
       const x=await pl.getCurrentState().catch(()=>null);if(n!==seq||!live)return;
+      if(x&&!mine(x)){if(i<7)continue;alias=x.track_window.current_track.uri} // 還是上一首；一直都是的話，就是 Spotify 換了同一首歌的另一個編號
       if(x){got=true;mark(x)}
       if(x&&!x.paused&&last>=0&&x.position>last){log('有聲音了');tell('playing');return}
       last=x&&!x.paused?x.position:-1;
-      if((i===4||i===9)&&last<0){log(x?'停著，再推一次':'還沒收到歌，再推一次');pl?.resume()?.catch?.(()=>{})}
+      if(got&&x?.paused&&i>=8)break;
+      if((i===2||i===5||i===9)&&last<0){log(x?'停著，再推一次':'還沒收到歌，再推一次');pl?.resume()?.catch?.(()=>{})}
     }
     log('等不到聲音');if(!got)stale=true;tell('blocked')};
-  let line=Promise.resolve();
+  let line=Promise.resolve(),halt=line; // halt：上一次的暫停做完了沒
   const until=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(err('連不上 Spotify，等一下再試')),ms))]);
   /* 片段播到底就回到片段開頭 */
   setInterval(async()=>{if(!live||!clip||!pl||!loaded)return;const p=pl,c=clip,k=at,x=await p.getCurrentState().catch(()=>null);
-    if(x&&!x.paused&&live&&at===k&&clip===c&&x.position>=(c.s+c.n)*1000)p.seek(c.s*1000)},400);
+    if(x&&!x.paused&&live&&at===k&&clip===c&&mine(x)&&x.position>=(c.s+c.n)*1000)p.seek(c.s*1000)},400);
   const me={
     back:BACK,on:()=>!!get().rt,cid:()=>get().cid||'',load:()=>load().catch(()=>{}),
     listen(f){tell=f},
     /* 一定要在手指點下去的當下叫 */
-    wake(){if(!get().rt)return;if(window.Spotify){if(stale)drop();make();try{pl.activateElement()?.catch?.(()=>{})}catch{}}else load().catch(()=>{})},
+    wake(){if(!get().rt)return;if(window.Spotify){if(stale&&pl)redo(pl);make();try{pl.activateElement()?.catch?.(()=>{})}catch{}}else load().catch(()=>{})},
     async play(uri,c){
       const n=++seq,key=uri+(c?`@${c.s}-${c.n}`:'');live=true;t0=Date.now();log('要播歌');await token();if(n!==seq)return;clip=c||null;
       const from=Math.round(again?.key===key?again.ms:(c?.s||0)*1000);const jump=again?.key===key;again=null;
       /* 同一首歌已經在播放器裡：接著播，或直接跳到新的片段，不用再問 Spotify */
       if(pl&&loaded===uri&&await pl.getCurrentState().catch(()=>null)){
         if(n!==seq)return;if(at!==key||jump){at=key;await pl.seek(from)}
-        log('接著播');await pl.resume();if(!live)pl?.pause();else watch(n);return}
+        log('接著播');await halt;if(n!==seq)return;await pl?.resume();if(!live)pl?.pause();else watch(n);return}
       await until(load(),9000);
-      for(let i=0;i<4;i++){
-        if(n!==seq)return;make();await until(ready,12000);if(n!==seq)return;
-        try{if(pl)pl._heard='';loaded=uri;at=key;const put1=line.then(()=>n===seq?api('me/player/play?device_id='+dev,{method:'PUT',body:JSON.stringify({uris:[uri],position_ms:from})}):0);line=put1.catch(()=>{}); // 翻很快時一個一個來，才不會亂掉
+      /* 換了編號、斷線重連都會改 ready，所以也直接看有沒有連上 */
+      const seen=async()=>{for(let i=0;i<130&&!dev;i++)await nap(100);if(!dev)throw err('連不上 Spotify，等一下再試')};
+      let again404=false,fresh=false;const began=Date.now();
+      for(let i=0;;i++){
+        if(n!==seq)return;make();await until(Promise.race([ready,seen()]),13000);if(n!==seq)return;
+        try{if(pl)pl._heard='';loaded=uri;at=key;alias='';const put1=line.then(()=>n===seq?api('me/player/play?device_id='+dev,{method:'PUT',body:JSON.stringify({uris:[uri],position_ms:from})}):0);line=put1.catch(()=>{}); // 翻很快時一個一個來，才不會亂掉
           await put1;if(n!==seq)return;log('Spotify 收到了');if(!live)pl?.pause();else watch(n);return}
         catch(e){
           if(n!==seq)return;loaded='';if(e.code!==404)throw e;
-          /* 播放器剛準備好時，Spotify 常常要再等一下才認得它：先等，再不行就換新的 */
-          if(i===3){stale=true;throw e}
-          if(i===2)drop();else await nap(600*(i+1))}
+          const t=Date.now()-began;
+          if(t>22000){stale=true;throw err('關掉 app 再打開就會好',404)}
+          /* 連很久了才說找不到：早就被 Spotify 忘記了，等也沒用，直接重新登記。剛連上的就多等它一下 */
+          if(!again404&&pl&&Date.now()-since>8000){again404=true;redo(pl)}
+          else if(!fresh&&t>10000){fresh=true;drop()}
+          else await nap(Math.min(2000,500*(i+1)))}
       }},
     /* 被擋住時點一下：要在手指點下去的當下馬上叫，iPhone 才放行 */
     push(uri){if(pl&&!stale&&loaded===uri)try{pl.resume()?.catch?.(()=>{})}catch{}},
     /* 正在播就直接跳過去；沒在播就記住，下次從那裡開始 */
     seek(uri,c,ms,go){if(go&&pl&&loaded===uri){pl.seek(ms);spot={ms,at:Date.now(),on:true}}else again={key:uri+(c?`@${c.s}-${c.n}`:''),uri,clip:c||null,ms}},
     /* 現在唱到第幾秒 */
-    async pos(){const x=await pl?.getCurrentState().catch(()=>null);mark(x);return x&&live&&!x.paused?x.position/1000:null},
+    async pos(){const x=await pl?.getCurrentState().catch(()=>null);if(!mine(x))return null;mark(x);return x&&live&&!x.paused?x.position/1000:null},
     log:()=>(ls.get('tt.spLog',null)||[]).join('\n'),
-    pause(forget){seq++;live=false;if(forget){loaded='';again=null}try{pl?.pause()?.catch?.(()=>{})}catch{}},
+    pause(forget){seq++;live=false;if(forget){loaded='';again=null}try{halt=Promise.race([Promise.resolve(pl?.pause()).catch(()=>{}),nap(800)])}catch{}},
     async length(uri){return((await api('tracks/'+uri.split(':').pop()))?.duration_ms||0)/1000},
     async search(q){const j=await api('search?'+new URLSearchParams({q,type:'track',limit:10}));
       return(j?.tracks?.items||[]).filter(Boolean).map(t=>({sp:t.uri,name:t.name,artist:t.artists.map(a=>a.name).join('、'),art:(t.album?.images||[]).at(-2)?.url||t.album?.images?.[0]?.url||'',link:t.external_urls?.spotify||'',dur:Math.floor(t.duration_ms/1000)||0}))},
@@ -1279,7 +1293,8 @@ const Music=(()=>{
     stop(){back=false;stop()},
     play(x){const k=songKey(x);if(!k)return stop();if(on(k))return;
       SONGS[k]=SONGS[k]||x;
-      if(x.sp){if(k!==cur){stop();cur=k}return start()}
+      /* 從 Spotify 換到 Spotify 不先暫停：一暫停，iPhone 就可能要人再點一次才肯出聲 */
+      if(x.sp){if(k!==cur){if(!SONGS[cur]?.sp||!want)stop();cur=k}return start()}
       if(SONGS[cur]?.sp)SP.pause(true);
       const u=x.lid?KV.urls[x.lid]:SONGS[k].url;
       if(k!==cur){cur=k;again='';if(!u){want=true;return fail()}a.src=u}
