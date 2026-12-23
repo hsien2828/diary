@@ -291,6 +291,7 @@ html:has(#sheet:not([hidden])){overflow:hidden}
 .sheet .box:has(#sgFind){margin-top:env(safe-area-inset-top)}
 .sg-pick h4{margin:14px 0 2px;font-size:13px;font-weight:400;color:var(--mute)}
 .sg-pick .sample:empty{display:none}
+.sg-rec{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px}.sg-rec b{font-size:16px}.sg-rec button,.sg-more{border:1px solid var(--line);padding:0 14px;font-size:14px}.sg-more{margin-top:12px}
 .sg-link{color:#fff;font-size:14px;padding:6px}
 .sg-pick .chips{padding:12px 0 0}.sg-pick .chips+.sg-find{margin-top:8px}
 .sg-sp ol{margin:8px 0 12px;padding-inline-start:22px;font-size:15px}.sg-sp li{margin:8px 0;overflow-wrap:anywhere}.sg-sp li a{color:var(--acc)}
@@ -1129,7 +1130,7 @@ const SP=(()=>{
     const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:get().cid,...b})}),j=await r.json().catch(()=>({}));
     if(!r.ok){if(j.error==='invalid_grant')put({at:'',rt:''});
       throw err(j.error==='invalid_client'?'Client ID 不對，請再檢查一次':j.error==='invalid_grant'?'Spotify 的連線過期了，請重新連接':`Spotify 登入那邊暫時出錯，等一下再試（${r.status}）`)}
-    await put({at:j.access_token,exp:Date.now()+(j.expires_in-60)*1000,...(j.refresh_token?{rt:j.refresh_token}:{})});return j.access_token};
+    await put({at:j.access_token,exp:Date.now()+(j.expires_in-60)*1000,...(j.refresh_token?{rt:j.refresh_token}:{}),...(j.scope?{scope:j.scope}:{})});return j.access_token};
   const token=async()=>{const x=get();if(!x.rt)throw err('要先連接 Spotify');if(x.at&&Date.now()<x.exp)return x.at;
     return asking||=form({grant_type:'refresh_token',refresh_token:x.rt}).finally(()=>asking=null)};
   /* 最近發生的事，只存在手機裡，出問題時可以複製給人看。不記通行碼 */
@@ -1148,7 +1149,7 @@ const SP=(()=>{
   const load=()=>sdk||=new Promise((ok,no)=>{
     if(window.Spotify)return ok();window.onSpotifyWebPlaybackSDKReady=ok;
     const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{sdk=null;s.remove();no(err('連不到 Spotify，看看有沒有連上網路'))};document.head.append(s)});
-  let authed=0,off=0,since=0;const VER='v28';
+  let authed=0,off=0,since=0;const VER='v29';
   /* 剛切斷就馬上連，Spotify 會一直說找不到這支手機，所以至少隔一秒半 */
   const calm=()=>Math.max(0,1500-(Date.now()-off));
   /* 重新登記：同一個播放器先切斷再連，iPhone 才不用再點一次；連不上才換新的 */
@@ -1200,6 +1201,7 @@ const SP=(()=>{
   /* 片段播到底就回到片段開頭 */
   setInterval(async()=>{if(!live||!clip||!pl||!loaded)return;const p=pl,c=clip,k=at,x=await p.getCurrentState().catch(()=>null);
     if(x&&!x.paused&&live&&at===k&&clip===c&&mine(x)&&x.position>=(c.s+c.n)*1000)p.seek(c.s*1000)},400);
+  const tune=t=>({sp:t.uri,name:t.name,artist:t.artists.map(a=>a.name).join('、'),art:(t.album?.images||[]).at(-2)?.url||t.album?.images?.[0]?.url||'',link:t.external_urls?.spotify||'',dur:Math.floor(t.duration_ms/1000)||0});
   const me={
     back:BACK,on:()=>!!get().rt,cid:()=>get().cid||'',load:()=>load().catch(()=>{}),
     listen(f){tell=f},
@@ -1239,12 +1241,15 @@ const SP=(()=>{
     pause(forget){seq++;live=false;if(forget){loaded='';again=null}try{halt=Promise.race([Promise.resolve(pl?.pause()).catch(()=>{}),nap(800)])}catch{}},
     async length(uri){return((await api('tracks/'+uri.split(':').pop()))?.duration_ms||0)/1000},
     async search(q){const j=await api('search?'+new URLSearchParams({q,type:'track',limit:10}));
-      return(j?.tracks?.items||[]).filter(Boolean).map(t=>({sp:t.uri,name:t.name,artist:t.artists.map(a=>a.name).join('、'),art:(t.album?.images||[]).at(-2)?.url||t.album?.images?.[0]?.url||'',link:t.external_urls?.spotify||'',dur:Math.floor(t.duration_ms/1000)||0}))},
-    async login(cid){
+      return(j?.tracks?.items||[]).filter(Boolean).map(tune)},
+    /* 最近四週常聽的歌：照 Spotify 給的列出來，不拿去算別的。要另外同意才問得到 */
+    top:()=>/user-top-read/.test(get().scope||''),
+    async mine(){return((await api('me/top/tracks?time_range=short_term&limit=20'))?.items||[]).filter(Boolean).map(tune)},
+    async login(cid,top){
       const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[x%62]).join('');
       const v=rnd(64),state=rnd(16),h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
       await put({cid,v,state});flushDraft();
-      location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:BACK,scope:SCOPE,state,code_challenge_method:'S256',code_challenge:btoa(String.fromCharCode(...h)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}))},
+      location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:BACK,scope:SCOPE+(top?' user-top-read':''),state,code_challenge_method:'S256',code_challenge:btoa(String.fromCharCode(...h)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}))},
     pending:()=>!!get().v,
     async finish(code,state){const x=get();if(!x.v||state!==x.state)throw err('這次的連接對不起來，請重新按一次連接');
       await put({v:'',state:''});await form({grant_type:'authorization_code',code,redirect_uri:BACK,code_verifier:x.v})},
@@ -1467,10 +1472,44 @@ document.addEventListener('click',ev=>{
 function setSong(x){song=x;drawSong();drawPreview();queueDraft()}
 let songSrc='sp';
 function srcChips(){return SP.on()?`<div class="chips" role="group" aria-label="從哪裡找歌"><button type="button" data-sgsrc="sp" aria-pressed="${songSrc==='sp'}">Spotify 整首</button><button type="button" data-sgsrc="ap" aria-pressed="${songSrc==='ap'}">Apple 試聽</button></div>`:''}
+/* ---------- 推薦 ---------- */
+/* 只看自己的日記：同樣心情（天氣也一樣的更前面）放過的、好久沒放的，再從日記裡放過的歌手找新歌。日記內容不會送出去 */
+let REC={n:0,more:[],top:[]};
+const recDice=t=>{let h=7;for(const c of today()+REC.n+t)h=(h*31+c.charCodeAt(0))>>>0;h=Math.imul(h^h>>>15,2246822519);return(h^h>>>13)>>>0},recMix=(l,f)=>[...l].sort((a,b)=>recDice(f(a))-recDice(f(b)));
+function recPast(){
+  const m=new Map();entries.forEach(e=>{if(!e.song||e.id===editingId)return;const k=songId(e.song),o=m.get(k)||{x:e.song,last:'',fit:0};if(e.date>=o.last){o.last=e.date;o.x=e.song}
+    if(mood!=null&&(e.mood??2)===mood)o.fit+=wx!=null&&e.weather===wx?3:2;m.set(k,o)});
+  return[...m.values()].sort((a,b)=>b.last.localeCompare(a.last))}
+function recHtml(){
+  const past=recPast(),seen=new Set(),take=(l,n)=>l.filter(x=>!seen.has(songId(x))).slice(0,n).map(x=>{seen.add(songId(x));return songRow(x)}).join(''),part=(t,h)=>h?`<h4>${t}</h4>${h}`:'';
+  const d=new Date();d.setDate(d.getDate()-60);const old=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const fit=recMix(past.filter(o=>o.fit),o=>songId(o.x)).sort((a,b)=>b.fit-a.fit).map(o=>o.x);
+  const h=(mood!=null?part(`心情「${MOODS[mood].n}」的時候放過`,take(fit,3)):'')
+    +part('好久沒放的歌',take(recMix(past.filter(o=>o.last<old),o=>songId(o.x)).map(o=>o.x),3))
+    +REC.more.map(g=>part(`${esc(g.who)} 的其他歌`,take(g.l,3))).join('')
+    +part('你最近常聽的',take(recMix(REC.top,songId),4));
+  return(h?`<div class="sg-rec"><b>推薦給今天</b><button type="button" data-sgmix="1">換一批</button></div>${h}`:'')
+    +(SP.on()&&!SP.top()?'<button type="button" class="sg-more" data-sgtop="1">＋ 也推薦我最近常聽的歌</button>':'')
+    +part('之前用過的歌',take(past.map(o=>o.x),8))}
+function recDraw(me){const b=$('#sgList');if(!b||REC!==me)return;const h=recHtml();if(b._first!=null)b._first=h;if(b.dataset.q)return;
+  if(b.querySelector('.sg-art.on'))return setTimeout(recDraw,1500,me); // 正在試聽就先不動畫面
+  b.innerHTML=h}
+/* 要上網問的慢慢補上；問不到就算了，不打擾選歌 */
+async function recMore(){
+  const me=REC,past=recPast(),used=new Set(past.map(o=>songId(o.x))),by=new Map();
+  past.forEach(o=>{const w=(o.x.artist||'').split('、')[0];if(w)by.set(w,Math.max(by.get(w)||0,o.fit))});
+  const who=recMix(by.keys(),w=>w).sort((a,b)=>by.get(b)-by.get(a)).slice(0,6),sp=SP.on(),ask=async w=>{
+    const key='who:'+sp+w;let l=songHits.get(key);
+    if(!l){l=sp?await SP.search(`artist:"${w.replace(/"/g,'')}"`):(await apple('search',{term:w,entity:'song',attribute:'artistTerm',country:'TW',lang:'zh_tw',limit:20})).filter(r=>r.kind==='song'&&r.previewUrl).map(r=>({id:r.trackId,name:r.trackName,artist:r.artistName,art:r.artworkUrl100||'',url:r.previewUrl,link:r.trackViewUrl||''}));songHits.set(key,l)}
+    const names=new Set(past.map(o=>o.x.name));l=recMix(l.filter(x=>x.artist.toLowerCase().includes(w.toLowerCase())&&!used.has(songId(x))&&!names.has(x.name)),songId);
+    if(l.length)me.more.push({who:w,l})};
+  await Promise.allSettled([...recMix(who.slice(0,4),w=>w).slice(0,2).map(ask),sp&&SP.top()?(async()=>{let l=songHits.get('top');if(!l){l=await SP.mine();songHits.set('top',l)}me.top=l.filter(x=>!used.has(songId(x)))})():0]);
+  if(me.more.length||me.top.length)recDraw(me)}
 function openSongs(){
   Music.stop();if(SP.on())SP.load();
-  const used=new Map();sorted().reverse().forEach(e=>{if(e.song&&!used.has(songId(e.song)))used.set(songId(e.song),e.song)});
-  openSheet(`<div class="box"><div class="panel sg-pick"><h3>選一首歌</h3><div id="sgSrc">${srcChips()}</div><form class="sg-find" id="sgFind" autocomplete="off"><input type="text" id="sgQ" maxlength="60" enterkeyhint="search" placeholder="歌名或歌手" aria-label="歌名或歌手"><button type="submit" class="btn">搜尋</button></form><p class="sample" id="sgStatus" role="status"></p><div id="sgList">${used.size?'<h4>之前用過的歌</h4>'+[...used.values()].slice(0,8).map(x=>songRow(x)).join(''):''}</div><h4>${SP.on()?'其他':'想播整首'}</h4><div class="row"><button type="button" class="ghost" data-sgsp="1">${SP.on()?'Spotify 設定':'連接 Spotify'}</button><label class="pick"><input type="file" id="sgFile" accept="audio/*,.mp3,.m4a,.aac,.wav">＋ 放自己的音檔</label></div><p class="sample" style="margin-top:8px">${SP.on()?'Spotify 的歌可以播整首，Apple 的只有 30 秒試聽，都要有網路；搜尋的字會送到 Spotify 或 Apple；在本子裡播 Spotify 的歌時，歌名和歌手會送到 LRCLIB 找歌詞。':'搜尋到的歌會播 Apple Music 的 30 秒試聽，要有網路；搜尋的字會送到 Apple。'}自己的音檔只存在這支手機，沒網路也能播。</p><div class="acts"><button type="button" data-close>取消</button></div></div></div>`);
+  REC={n:0,more:[],top:[]};
+  openSheet(`<div class="box"><div class="panel sg-pick"><h3>選一首歌</h3><div id="sgSrc">${srcChips()}</div><form class="sg-find" id="sgFind" autocomplete="off"><input type="text" id="sgQ" maxlength="60" enterkeyhint="search" placeholder="歌名或歌手" aria-label="歌名或歌手"><button type="submit" class="btn">搜尋</button></form><p class="sample" id="sgStatus" role="status"></p><div id="sgList">${recHtml()}</div><h4>${SP.on()?'其他':'想播整首'}</h4><div class="row"><button type="button" class="ghost" data-sgsp="1">${SP.on()?'Spotify 設定':'連接 Spotify'}</button><label class="pick"><input type="file" id="sgFile" accept="audio/*,.mp3,.m4a,.aac,.wav">＋ 放自己的音檔</label></div><p class="sample" style="margin-top:8px">${SP.on()?'Spotify 的歌可以播整首，Apple 的只有 30 秒試聽，都要有網路；搜尋的字和推薦用的歌手名字會送到 Spotify 或 Apple；在本子裡播 Spotify 的歌時，歌名和歌手會送到 LRCLIB 找歌詞。':'搜尋到的歌會播 Apple Music 的 30 秒試聽，要有網路；搜尋的字和推薦用的歌手名字會送到 Apple。'}自己的音檔只存在這支手機，沒網路也能播。</p><div class="acts"><button type="button" data-close>取消</button></div></div></div>`);
+  recMore();
 }
 function openSpotify(msg=''){
   Music.stop();
@@ -1486,7 +1525,7 @@ async function spotifyBack(){
   await spotifyFinish(code,state);return true;
 }
 async function spotifyFinish(code,state){
-  try{await SP.finish(code,state);SP.load();songSrc='sp';openSpotify()}catch(e){openSpotify(e.say||'連不到 Spotify，看看有沒有連上網路')}
+  try{await SP.finish(code,state);SP.load();songSrc='sp';if(SP.top())openSongs();else openSpotify()}catch(e){openSpotify(e.say||'連不到 Spotify，看看有沒有連上網路')}
 }
 let songAsk=0,songT=0;const songHits=new Map();
 /* 邊打邊找：停一下下才問，注音還沒選好字時先不問。Apple 一分鐘只能問大約 20 次，所以等久一點 */
@@ -1530,6 +1569,8 @@ document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.sg){const m=Music.now();if(!(b.closest('#reader')&&m?.k===d.sg&&m.ok&&Lyric.open(d.sg)))Music.toggle(d.sg)}
   else if(d.sgopen)openSongs();
+  else if(d.sgmix){Music.stop();REC={n:REC.n+1,more:[],top:[]};const me=REC;recMore().then(()=>recDraw(me))}
+  else if(d.sgtop){$('#sgStatus').textContent='前往 Spotify，再同意一次就好…';SP.login(SP.cid(),true).catch(()=>{$('#sgStatus').textContent='打不開 Spotify，再試一次'})}
   else if(d.sgsrc){songSrc=d.sgsrc;$('#sgSrc').innerHTML=srcChips();if($('#sgQ').value.trim())findSongs()}
   else if(d.sgsp)openSpotify();
   else if(d.spoff){SP.off();openSpotify('已經取消連接')}
