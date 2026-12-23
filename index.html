@@ -258,6 +258,22 @@ html:has(#sheet:not([hidden])){overflow:hidden}
 .sg-art.wait svg{animation:sg-wait .8s ease-in-out infinite alternate}
 @keyframes sg-wait{from{opacity:.25}to{opacity:.9}}
 .sg-log{max-height:220px;overflow:auto;font:12px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--acc2);border-radius:10px;padding:8px 10px}
+/* 歌詞：歌名那一條一句一句換；點開是整頁 */
+.sg.ly{flex-grow:1;flex-shrink:1;min-width:0}.sg.ly span{flex:1;min-width:0;text-overflow:clip}
+.sg.ly em{display:inline-block;font-style:normal;white-space:nowrap;animation:ly-in .35s ease-out}
+@keyframes ly-in{from{opacity:0;transform:translateY(7px)}}
+.lyr{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;background:rgba(43,32,26,.88);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);color:#fff8ea;font-family:var(--serif);padding:calc(env(safe-area-inset-top) + 20px) 0 calc(env(safe-area-inset-bottom) + 14px);animation:ly-page .35s ease-out}
+@keyframes ly-page{from{opacity:0}}
+.lyr header{display:flex;gap:14px;align-items:center;padding:0 26px 8px}.lyr header>div{min-width:0}
+.lyr header b,.lyr header small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}.lyr header b{font-weight:400;font-size:16px}
+.lyr small,.lyr .sg-src{font-size:13px;color:#e2d6c4}
+.lyr .v{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask:linear-gradient(transparent,#000 14%,#000 82%,transparent);mask:linear-gradient(transparent,#000 14%,#000 82%,transparent)}
+.lyr .v::-webkit-scrollbar{display:none}.lyr .v:before,.lyr .v:after{content:"";display:block;height:42%}
+.lyr .v p{margin:0;padding:12px 60px 12px 26px;font-size:21px;line-height:1.5;opacity:.45;transform-origin:0 50%;transition:opacity .4s,transform .4s;overflow-wrap:anywhere}
+.lyr .v p.now{opacity:1;transform:scale(1.12)}
+.lyr footer{text-align:center;padding:6px 26px 0}.lyr footer button{color:inherit;font-size:15px;min-height:44px;padding:0 20px}
+.lyr footer p{margin:0;font-size:14px}.lyr footer p:empty{display:none}
+@media (prefers-reduced-motion:reduce){.sg.ly em,.lyr,.lyr .v p{animation:none;transition:none}}
 .sg.add{border-style:dashed;opacity:.75}
 .tk .sg{align-self:center}
 @keyframes sg-eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
@@ -1182,6 +1198,8 @@ const SP=(()=>{
       }},
     /* 被擋住時點一下：要在手指點下去的當下馬上叫，iPhone 才放行 */
     push(uri){if(pl&&!stale&&loaded===uri)try{pl.resume()?.catch?.(()=>{})}catch{}},
+    /* 現在唱到第幾秒 */
+    async pos(){const x=await pl?.getCurrentState().catch(()=>null);return x&&live&&!x.paused?x.position/1000:null},
     log:()=>(ls.get('tt.spLog',null)||[]).join('\n'),
     pause(forget){seq++;live=false;if(forget)loaded='';try{pl?.pause()?.catch?.(()=>{})}catch{}},
     async length(uri){return((await api('tracks/'+uri.split(':').pop()))?.duration_ms||0)/1000},
@@ -1203,8 +1221,8 @@ const Music=(()=>{
   const a=new Audio();a.loop=true;
   let cur='',want=false,slow=false,again='',hush='';
   const on=k=>want&&cur===k;
-  const paint=()=>document.querySelectorAll('[data-sg]').forEach(b=>{const k=b.dataset.sg;b.classList.toggle('on',on(k));b.classList.toggle('wait',on(k)&&slow)});
-  const start=()=>{const k=cur;want=true;document.querySelectorAll('.sg').forEach(b=>{if(b.dataset.sg===k&&SONGS[k])b.lastElementChild.textContent=SONGS[k].name+(SONGS[k].artist?' · '+SONGS[k].artist:'')});const x=SONGS[k];if(x?.sp){slow=true;SP.play(x.sp,x.clip).then(paint,e=>{if(k===cur&&want)fail(e.say)});return paint()}
+  const paint=()=>document.querySelectorAll('[data-sg]').forEach(b=>{const k=b.dataset.sg;b.classList.toggle('on',on(k));b.classList.toggle('wait',on(k)&&slow);if(!on(k))Lyric.off(b)});
+  const start=()=>{const k=cur;want=true;document.querySelectorAll('.sg').forEach(b=>{Lyric.off(b);if(b.dataset.sg===k&&SONGS[k])b.lastElementChild.textContent=SONGS[k].name+(SONGS[k].artist?' · '+SONGS[k].artist:'')});const x=SONGS[k];if(x?.sp){slow=true;SP.play(x.sp,x.clip).then(paint,e=>{if(k===cur&&want)fail(e.say)});return paint()}
     slow=false;a.play().then(paint,e=>{if(k===cur&&e.name==='NotAllowedError'){want=false;paint()}});paint()};
   const stop=()=>{want=false;again='';a.pause();if(SONGS[cur]?.sp)SP.pause();paint()};
   const fail=t=>{const k=cur;stop();if(!SONGS[k]?.sp)cur='';const s=$('#sgStatus');if(s)s.textContent=t||'這首歌現在放不出來，看看有沒有連上網路';
@@ -1222,12 +1240,14 @@ const Music=(()=>{
   /* 片段：從選好的地方開始，播到底就回到片段開頭 */
   const clipAt=()=>{const c=SONGS[cur]?.clip;if(c&&!SONGS[cur].sp&&a.readyState&&(a.currentTime<c.s-.3||a.currentTime>=c.s+c.n))a.currentTime=c.s};
   a.addEventListener('loadedmetadata',clipAt);a.addEventListener('timeupdate',clipAt);
-  SP.listen((ev,t)=>{if(!want||!SONGS[cur]?.sp)return;if(ev==='error')fail(t);else if(ev==='playing'){slow=false;paint()}
+  SP.listen((ev,t)=>{if(!want||!SONGS[cur]?.sp)return;if(ev==='error')fail(t);else if(ev==='playing'){slow=false;const s=$('#lyr #sgStatus');if(s)s.textContent='';paint()}
     else if(ev==='blocked')fail('點一下就會播');else{want=false;paint()}});
   /* 離開 App 就暫停，回來再接著播 */
   let back=false;
   addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){back=want;if(want){a.pause();if(SONGS[cur]?.sp)SP.pause();want=false;paint()}}else if(back){back=false;if(cur)start()}});
   return{on,
+    /* 正在放的歌；ok 是真的有聲音了 */
+    now:()=>want&&SONGS[cur]?{k:cur,x:SONGS[cur],ok:!slow}:null,
     stop(){back=false;stop()},
     play(x){const k=songKey(x);if(!k)return stop();if(on(k))return;
       SONGS[k]=SONGS[k]||x;
@@ -1247,6 +1267,59 @@ const Music=(()=>{
         for(let i=0;i<n;i++)v.setUint8(44+i,128);hush=URL.createObjectURL(new Blob([v],{type:'audio/wav'}))}
       cur='';want=false;a.src=hush;a.play().catch(()=>{})}
   };
+})();
+/* ---------- 歌詞 ---------- */
+/* 從 LRCLIB（大家一起整理的免費歌詞庫）找有時間的歌詞，只放在記憶體裡，不存進日記。
+   只找 Spotify 的歌：Apple 試聽不知道從哪一秒開始；自己的音檔可能是私人錄音，檔名不該自動送出去 */
+const Lyric=(()=>{
+  const got={},HAN=/[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]/;
+  const parse=t=>{const o=(+t.match(/\[offset:\s*([+-]?\d+)/i)?.[1]||0)/1000,l=[];
+    t.split(/\r?\n/).forEach(w=>{const at=[...w.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(at.length){const s=w.replace(/\[[^\]]*\]|<\d+:[\d.]+>/g,'').trim();at.forEach(m=>l.push({t:Math.max(0,m[1]*60+ +m[2].replace(':','.')-o),s}))}});
+    return l.sort((a,b)=>a.t-b.t)};
+  const plain=t=>t.replace(/\s*[(（\[].*$|\s+-\s.*$/,'').trim()||t,same=t=>plain(t).toLowerCase().replace(/[\s\p{P}]/gu,'');
+  const ask=async q=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+    try{const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams(q),{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
+  /* 長度要差不多才是同一個版本，不然會對不上 */
+  const pick=(l,x,d)=>(Array.isArray(l)?l:[]).filter(r=>r.syncedLyrics&&same(r.trackName||'')===same(x.name)&&Math.abs(r.duration-x.dur)<=d).sort((a,b)=>Math.abs(a.duration-x.dur)-Math.abs(b.duration-x.dur))[0];
+  const find=async x=>{
+    if(!x.dur)x={...x,dur:await SP.length(x.sp)};
+    const track_name=plain(x.name);let r=pick(await ask({track_name,artist_name:(x.artist||'').split('、')[0]}),x,3);
+    /* 華語、日韓歌手的名字常常一邊寫中文一邊寫英文，所以再只用歌名找，長度抓更緊 */
+    if(!r&&HAN.test(track_name))r=pick(await ask({track_name}),x,1.5);
+    const l=r?parse(r.syncedLyrics):[];return l.some(w=>w.s)?l:null};
+  const load=x=>{const k=x.sp,g=got[k];if(g&&(g.l!==undefined||g.wait||Date.now()<g.next))return;
+    const n=got[k]={wait:true};find(x).then(l=>n.l=l,()=>n.next=Date.now()+60000).finally(()=>n.wait=false)};
+  const has=x=>got[x?.sp]?.l||null;
+  let base=null,asked=0,key='',line=-1,busy=false,touched=0;
+  const off=b=>{if(!b.classList.contains('ly'))return;b.classList.remove('ly');b.style.flexBasis='';const x=SONGS[b.dataset.sg];if(x)b.lastElementChild.textContent=x.name+(x.artist?' · '+x.artist:'')};
+  const chip=(k,l,i)=>document.querySelectorAll('#reader .sg').forEach(b=>{
+    if(b.dataset.sg!==k||i<0)return;
+    if(!b.classList.contains('ly')){b.style.flexBasis=b.offsetWidth+'px';b.classList.add('ly')} // 先記住寬度，換句子時版面才不會跳
+    const s=b.lastElementChild,e=document.createElement('em');e.textContent=l[i].s||'♪';s.replaceChildren(e);
+    /* 一句太長就慢慢往左滑，唱完前剛好看完 */
+    const more=e.offsetWidth-s.clientWidth,ms=((l[i+1]?.t??l[i].t+5)-l[i].t)*1000;
+    if(more>2)e.animate([{transform:'none'},{transform:`translateX(${-more}px)`}],{duration:Math.max(600,ms*.7),delay:Math.min(500,ms*.15),fill:'forwards',easing:'linear'})});
+  const page=(i,jump)=>{const v=$('#lyr .v');if(!v)return;const ps=v.querySelectorAll('p');v.querySelector('.now')?.classList.remove('now');const p=ps[Math.max(i,0)];if(i>=0)p.classList.add('now');
+    if(jump||Date.now()-touched>4000)v.scrollTo({top:p.offsetTop+p.offsetHeight/2-v.clientHeight*.42,behavior:jump||matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+  setInterval(async()=>{
+    const m=Music.now();if(!m?.x.sp||$('#reader').hidden){base=null;key='';return}
+    load(m.x);const l=has(m.x);if(!l||!m.ok)return;
+    if(m.k!==key){key=m.k;line=-2;base=null;asked=0}
+    if(!busy&&Date.now()-asked>700){busy=true;asked=Date.now();const t=await SP.pos();busy=false;if(Music.now()?.k!==key)return;base=t==null?null:{t,at:performance.now()}}
+    if(!base)return;
+    const t=base.t+(performance.now()-base.at)/1000+.2;let i=-1;while(l[i+1]&&l[i+1].t<=t)i++;
+    if(i!==line){line=i;chip(key,l,i);page(i)}
+  },200);
+  const shut=()=>{const o=$('#lyr');if(!o)return;o.remove();$('#reader .sg.ly')?.focus({preventScroll:true})};
+  const open=k=>{const x=SONGS[k],l=has(x);if(!l)return false;$('#lyr')?.remove();
+    const o=document.createElement('div');o.id='lyr';o.className='lyr';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','歌詞');
+    o.innerHTML=`<header><button type="button" class="sg-art on" data-sg="${esc(k)}" aria-label="暫停或繼續">${/^https:/.test(x.art||'')?`<img src="${esc(x.art)}" alt="">`:''}<svg class="pl0" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="ps" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><div><b>${esc(x.name)}</b><small>${esc(x.artist||'')} · ${spLink(x)}</small></div></header><div class="v">${l.map(w=>`<p>${esc(w.s||'♪')}</p>`).join('')}</div><footer><p id="sgStatus" role="status"></p><button type="button" data-lyx="1">回到日記</button><br><small>歌詞來自 LRCLIB</small></footer>`;
+    document.body.append(o);touched=0;page(key===k?line:-1,true);o.querySelector('[data-lyx]').focus({preventScroll:true});
+    o.querySelector('.v').addEventListener('touchmove',()=>touched=Date.now(),{passive:true});o.querySelector('.v').addEventListener('wheel',()=>touched=Date.now(),{passive:true});
+    o.addEventListener('click',ev=>{if(!ev.target.closest('header'))shut()});
+    o.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Escape'){shut()}else if(ev.key==='Tab'){const f=[...o.querySelectorAll('button,a')],n=f.indexOf(document.activeElement)+(ev.shiftKey?-1:1);ev.preventDefault();f[(n+f.length)%f.length].focus()}});
+    return true};
+  return{off,open,shut};
 })();
 /* Apple 的公開歌曲搜尋，不用帳號。iPhone 有時會被 Apple 轉去「音樂」App 而問不到，所以換幾種問法：不指定音樂、指定音樂、最後用 callback */
 async function apple(path,q){
@@ -1336,7 +1409,7 @@ function srcChips(){return SP.on()?`<div class="chips" role="group" aria-label="
 function openSongs(){
   Music.stop();if(SP.on())SP.load();
   const used=new Map();sorted().reverse().forEach(e=>{if(e.song&&!used.has(songId(e.song)))used.set(songId(e.song),e.song)});
-  openSheet(`<div class="box"><div class="panel sg-pick"><h3>選一首歌</h3><div id="sgSrc">${srcChips()}</div><form class="sg-find" id="sgFind" autocomplete="off"><input type="text" id="sgQ" maxlength="60" enterkeyhint="search" placeholder="歌名或歌手" aria-label="歌名或歌手"><button type="submit" class="btn">搜尋</button></form><p class="sample" id="sgStatus" role="status"></p><div id="sgList">${used.size?'<h4>之前用過的歌</h4>'+[...used.values()].slice(0,8).map(x=>songRow(x)).join(''):''}</div><h4>${SP.on()?'其他':'想播整首'}</h4><div class="row"><button type="button" class="ghost" data-sgsp="1">${SP.on()?'Spotify 設定':'連接 Spotify'}</button><label class="pick"><input type="file" id="sgFile" accept="audio/*,.mp3,.m4a,.aac,.wav">＋ 放自己的音檔</label></div><p class="sample" style="margin-top:8px">${SP.on()?'Spotify 的歌可以播整首，Apple 的只有 30 秒試聽，都要有網路；搜尋的字會送到 Spotify 或 Apple。':'搜尋到的歌會播 Apple Music 的 30 秒試聽，要有網路；搜尋的字會送到 Apple。'}自己的音檔只存在這支手機，沒網路也能播。</p><div class="acts"><button type="button" data-close>取消</button></div></div></div>`);
+  openSheet(`<div class="box"><div class="panel sg-pick"><h3>選一首歌</h3><div id="sgSrc">${srcChips()}</div><form class="sg-find" id="sgFind" autocomplete="off"><input type="text" id="sgQ" maxlength="60" enterkeyhint="search" placeholder="歌名或歌手" aria-label="歌名或歌手"><button type="submit" class="btn">搜尋</button></form><p class="sample" id="sgStatus" role="status"></p><div id="sgList">${used.size?'<h4>之前用過的歌</h4>'+[...used.values()].slice(0,8).map(x=>songRow(x)).join(''):''}</div><h4>${SP.on()?'其他':'想播整首'}</h4><div class="row"><button type="button" class="ghost" data-sgsp="1">${SP.on()?'Spotify 設定':'連接 Spotify'}</button><label class="pick"><input type="file" id="sgFile" accept="audio/*,.mp3,.m4a,.aac,.wav">＋ 放自己的音檔</label></div><p class="sample" style="margin-top:8px">${SP.on()?'Spotify 的歌可以播整首，Apple 的只有 30 秒試聽，都要有網路；搜尋的字會送到 Spotify 或 Apple；在本子裡播 Spotify 的歌時，歌名和歌手會送到 LRCLIB 找歌詞。':'搜尋到的歌會播 Apple Music 的 30 秒試聽，要有網路；搜尋的字會送到 Apple。'}自己的音檔只存在這支手機，沒網路也能播。</p><div class="acts"><button type="button" data-close>取消</button></div></div></div>`);
 }
 function openSpotify(msg=''){
   Music.stop();
@@ -1394,7 +1467,7 @@ function sweepSongs(){
 }
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.sg)Music.toggle(d.sg);
+  if(d.sg){const m=Music.now();if(!(b.closest('#reader')&&m?.k===d.sg&&m.ok&&Lyric.open(d.sg)))Music.toggle(d.sg)}
   else if(d.sgopen)openSongs();
   else if(d.sgsrc){songSrc=d.sgsrc;$('#sgSrc').innerHTML=srcChips();if($('#sgQ').value.trim())findSongs()}
   else if(d.sgsp)openSpotify();
@@ -1807,7 +1880,7 @@ function openReader(){
   setTimeout(()=>{if(st.isConnected)show(true)},wait);
 }
 /* 封面翻回來蓋上，再扣好扣子或綁好綁帶 */
-function closeReader(){const r=$('#reader'),shut=r._shut;if(!shut)return;r._shut=null;Music.stop();
+function closeReader(){const r=$('#reader'),shut=r._shut;if(!shut)return;r._shut=null;Lyric.shut();Music.stop();
   shut(()=>{drawBook();if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     const st=$('#stage');st.classList.add('instant','unsnap');st.getBoundingClientRect();st.classList.remove('instant');
     requestAnimationFrame(()=>st.classList.remove('unsnap'))})}
