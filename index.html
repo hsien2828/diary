@@ -1277,13 +1277,18 @@ const Lyric=(()=>{
     t.split(/\r?\n/).forEach(w=>{const at=[...w.matchAll(/\[(\d+):(\d+(?:[.:]\d+)?)\]/g)];if(at.length){const s=w.replace(/\[[^\]]*\]|<\d+:[\d.]+>/g,'').trim();at.forEach(m=>l.push({t:Math.max(0,m[1]*60+ +m[2].replace(':','.')-o),s}))}});
     return l.sort((a,b)=>a.t-b.t)};
   const plain=t=>t.replace(/\s*[(（\[].*$|\s+-\s.*$/,'').trim()||t,same=t=>plain(t).toLowerCase().replace(/[\s\p{P}]/gu,'');
-  const ask=async q=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
-    try{const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams(q),{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
+  const SIMP=/[们这说时为爱吗个来对会没还过开关让听谁应样见风飞边远钱头发问间门车东乐书长张丝红纸线经结给绝统继续绿轻转软阳阴难鸟鱼龙泪]/g;
+  /* 同一首歌常有好幾份：中日韓的歌名卻全是拼音的排最後，簡體的排在繁體後面，再看長度誰最接近 */
+  const rank=(r,x)=>{const t=r.syncedLyrics;return(HAN.test(x.name)&&(t.match(new RegExp(HAN,'g'))||[]).length<20?100:0)+((t.match(SIMP)||[]).length>5?10:0)+Math.abs(r.duration-x.dur)};
+  const ask=async(q,one)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+    try{const r=await fetch(`https://lrclib.net/api/${one?'get':'search'}?`+new URLSearchParams(q),{signal:c.signal});if(one&&r.status===404)return[];if(!r.ok)throw 0;const j=await r.json();return one?[j]:j}finally{clearTimeout(t)}};
   /* 長度要差不多才是同一個版本，不然會對不上 */
-  const pick=(l,x,d)=>(Array.isArray(l)?l:[]).filter(r=>r.syncedLyrics&&same(r.trackName||'')===same(x.name)&&Math.abs(r.duration-x.dur)<=d).sort((a,b)=>Math.abs(a.duration-x.dur)-Math.abs(b.duration-x.dur))[0];
+  const pick=(l,x,d)=>(Array.isArray(l)?l:[]).filter(r=>r.syncedLyrics&&same(r.trackName||'')===same(x.name)&&Math.abs(r.duration-x.dur)<=d).sort((a,b)=>rank(a,x)-rank(b,x))[0];
   const find=async x=>{
     if(!x.dur)x={...x,dur:await SP.length(x.sp)};
-    const track_name=plain(x.name);let r=pick(await ask({track_name,artist_name:(x.artist||'').split('、')[0]}),x,3);
+    const track_name=plain(x.name),artist_name=(x.artist||'').split('、')[0];let r=pick(await ask({track_name,artist_name}),x,3);
+    /* 搜尋一次只給 20 筆，熱門的歌可能剛好漏掉對的那份，所以再指定長度問一次 */
+    if(!r)r=pick(await ask({track_name,artist_name,duration:Math.round(x.dur)},true),x,3);
     /* 華語、日韓歌手的名字常常一邊寫中文一邊寫英文，所以再只用歌名找，長度抓更緊 */
     if(!r&&HAN.test(track_name))r=pick(await ask({track_name}),x,1.5);
     const l=r?parse(r.syncedLyrics):[];return l.some(w=>w.s)?l:null};
