@@ -1089,19 +1089,24 @@ const SP=(()=>{
   const BACK=location.origin+location.pathname.replace(/index\.html$/,''),SCOPE='streaming user-read-email user-read-private user-modify-playback-state';
   const get=()=>ls.get('tt.spotify',null)||{},put=x=>ls.set('tt.spotify',{...get(),...x});
   const err=(t,code)=>Object.assign(new Error(t),{say:t,code});
-  let pl=null,dev='',ready=null,sdk=null,asking=null,loaded='',at='',clip=null,live=false,seq=0,tell=()=>{};
+  let pl=null,dev='',ready=null,sdk=null,asking=null,loaded='',at='',clip=null,live=false,stale=false,seq=0,tell=()=>{};
   const form=async b=>{
     const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:get().cid,...b})}),j=await r.json().catch(()=>({}));
     if(!r.ok){if(j.error==='invalid_grant')put({at:'',rt:''});
-      throw err(j.error==='invalid_client'?'Client ID 不對，請再檢查一次':j.error==='invalid_grant'?'Spotify 的連線過期了，請重新連接':'Spotify 現在沒有回應，等一下再試')}
+      throw err(j.error==='invalid_client'?'Client ID 不對，請再檢查一次':j.error==='invalid_grant'?'Spotify 的連線過期了，請重新連接':`Spotify 登入那邊暫時出錯，等一下再試（${r.status}）`)}
     await put({at:j.access_token,exp:Date.now()+(j.expires_in-60)*1000,...(j.refresh_token?{rt:j.refresh_token}:{})});return j.access_token};
   const token=async()=>{const x=get();if(!x.rt)throw err('要先連接 Spotify');if(x.at&&Date.now()<x.exp)return x.at;
     return asking||=form({grant_type:'refresh_token',refresh_token:x.rt}).finally(()=>asking=null)};
+  const nap=ms=>new Promise(z=>setTimeout(z,ms));
+  /* 通行碼失效就換一張再問一次；Spotify 那邊暫時出錯（5xx）就隔一下再問，最多三次 */
   const api=async(path,opt={})=>{
-    const r=await fetch('https://api.spotify.com/v1/'+path,{...opt,headers:{Authorization:'Bearer '+await token(),...(opt.body?{'Content-Type':'application/json'}:{})}});
-    if(r.ok)return r.status===200?r.json().catch(()=>null):null;
-    if(r.status===401)put({at:''});
-    throw err(r.status===403?'Spotify 不讓這個帳號播放，請確認是 Premium，而且是登記糰糰的那個帳號':r.status===429?'Spotify 說問太多次了，等一下再試':'Spotify 現在沒有回應，等一下再試',r.status)};
+    for(let i=0;;i++){
+      const r=await fetch('https://api.spotify.com/v1/'+path,{...opt,headers:{Authorization:'Bearer '+await token(),...(opt.body?{'Content-Type':'application/json'}:{})}});
+      if(r.ok)return r.status===200?r.json().catch(()=>null):null;
+      if(r.status===401&&!i){put({at:''});continue}
+      if(r.status>=500&&i<2){await nap(500*(i+1));continue}
+      const why=(await r.json().catch(()=>null))?.error?.message||'';console.warn('Spotify',path.split('?')[0],r.status,why);
+      throw err(r.status===401?'Spotify 的連線過期了，請重新連接':r.status===403&&!/restriction/i.test(why)?'Spotify 不讓這個帳號播放，請確認是 Premium，而且是登記糰糰的那個帳號':r.status===429?'Spotify 說問太多次了，等一下再試':r.status===404?'和 Spotify 的連線斷了，點一下重新連':`Spotify 暫時出錯，點一下再試（${r.status}）`,r.status)}};
   /* 播放程式要先載好，點下去的那一刻才來得及叫醒它 */
   const load=()=>sdk||=new Promise((ok,no)=>{
     if(window.Spotify)return ok();window.onSpotifyWebPlaybackSDKReady=ok;
@@ -1123,7 +1128,9 @@ const SP=(()=>{
       if(mine&&!st.paused)p._heard=loaded;
       else if(p._heard===loaded&&!st.loading&&(!mine||st.position===0)){if(!mine&&!st.paused)p.pause();p._heard='';loaded='';tell('ended')}});
     p.connect().then(y=>{if(!y)dead('連不上 Spotify，等一下再試')()})};
-  const drop=()=>{const p=pl;pl=null;dev='';loaded='';ready=null;try{p?.disconnect()}catch{}};
+  const drop=()=>{const p=pl;pl=null;dev='';loaded='';ready=null;stale=false;try{p?.disconnect()}catch{}};
+  /* App 放在背景一陣子，iPhone 會切斷連線但不會通知，所以下次點的時候換一個新的播放器 */
+  let gone=0;addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')gone=Date.now();else if(pl&&gone&&Date.now()-gone>30000){stale=true;loaded=''}});
   const until=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(err('連不上 Spotify，等一下再試')),ms))]);
   /* 片段播到底就回到片段開頭 */
   setInterval(async()=>{if(!live||!clip||!pl||!loaded)return;const p=pl,c=clip,k=at,x=await p.getCurrentState().catch(()=>null);
@@ -1132,15 +1139,22 @@ const SP=(()=>{
     back:BACK,on:()=>!!get().rt,cid:()=>get().cid||'',load:()=>load().catch(()=>{}),
     listen(f){tell=f},
     /* 一定要在手指點下去的當下叫 */
-    wake(){if(!get().rt)return;if(window.Spotify){make();try{pl.activateElement()?.catch?.(()=>{})}catch{}}else load().catch(()=>{})},
+    wake(){if(!get().rt)return;if(window.Spotify){if(stale)drop();make();try{pl.activateElement()?.catch?.(()=>{})}catch{}}else load().catch(()=>{})},
     async play(uri,c){
       const n=++seq,key=uri+(c?`@${c.s}-${c.n}`:'');live=true;await token();if(n!==seq)return;clip=c||null;
-      if(pl&&loaded&&at===key){await pl.resume();if(!live)pl?.pause();return}
+      /* 同一首歌已經在播放器裡：接著播，或直接跳到新的片段，不用再問 Spotify */
+      if(pl&&loaded===uri&&await pl.getCurrentState().catch(()=>null)){
+        if(n!==seq)return;if(at!==key){at=key;await pl.seek(Math.round((c?.s||0)*1000))}
+        await pl.resume();if(!live)pl?.pause();return}
       await until(load(),9000);
-      for(let i=0;i<2;i++){
+      for(let i=0;i<4;i++){
         if(n!==seq)return;make();await until(ready,12000);if(n!==seq)return;
-        try{pl._heard='';loaded=uri;at=key;await api('me/player/play?device_id='+dev,{method:'PUT',body:JSON.stringify({uris:[uri],position_ms:Math.round((c?.s||0)*1000)})});if(!live)pl?.pause();return}
-        catch(e){loaded='';if(e.code!==404||i)throw e;drop()}
+        try{if(pl)pl._heard='';loaded=uri;at=key;await api('me/player/play?device_id='+dev,{method:'PUT',body:JSON.stringify({uris:[uri],position_ms:Math.round((c?.s||0)*1000)})});if(!live)pl?.pause();return}
+        catch(e){
+          if(n!==seq)return;loaded='';if(e.code!==404)throw e;
+          /* 播放器剛準備好時，Spotify 常常要再等一下才認得它：先等，再不行就換新的 */
+          if(i===3){stale=true;throw e}
+          if(i===2)drop();else await nap(600*(i+1))}
       }},
     pause(forget){seq++;live=false;if(forget)loaded='';try{pl?.pause()?.catch?.(()=>{})}catch{}},
     async length(uri){return((await api('tracks/'+uri.split(':').pop()))?.duration_ms||0)/1000},
