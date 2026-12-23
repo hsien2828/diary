@@ -572,8 +572,8 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .th-paper{position:relative;color:#3e342b;background:#fbf5e8;border-radius:5px;padding:24px 22px 20px;box-shadow:0 12px 26px -16px rgba(40,25,10,.5);border:1px solid #eadfca;margin:8px 0 14px;font-family:var(--serif)}
 .th-paper .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}
 .th-paper .hd b{font-size:18px;font-weight:600}
-.th-paper .hd span,.th-paper .sg{font-size:13px;color:#8a7a68}
-.th-paper .sg{text-align:right;margin:10px 0 0;font-size:14px;white-space:pre-line}
+.th-paper .hd span,.th-paper .th-sign{font-size:13px;color:#8a7a68}
+.th-paper .th-sign{text-align:right;margin:10px 0 0;font-size:14px;white-space:pre-line}
 .th-paper p.tx{margin:0;font-size:16px;line-height:32px;white-space:pre-line;overflow-wrap:anywhere}
 #th-text,.th-paper p.tx{background:repeating-linear-gradient(transparent 0 31px,#e7dbc6 31px 32px) local}
 #th-text{display:block;width:100%;min-height:192px;border:0;border-radius:0;padding:0;font-size:16px;line-height:32px;resize:none;overflow:hidden;color:inherit;outline:none!important;-webkit-user-select:text;user-select:text}
@@ -1148,7 +1148,7 @@ const SP=(()=>{
   const load=()=>sdk||=new Promise((ok,no)=>{
     if(window.Spotify)return ok();window.onSpotifyWebPlaybackSDKReady=ok;
     const s=document.createElement('script');s.src='https://sdk.scdn.co/spotify-player.js';s.onerror=()=>{sdk=null;s.remove();no(err('連不到 Spotify，看看有沒有連上網路'))};document.head.append(s)});
-  let authed=0,off=0,since=0;const VER='v27';
+  let authed=0,off=0,since=0;const VER='v28';
   /* 剛切斷就馬上連，Spotify 會一直說找不到這支手機，所以至少隔一秒半 */
   const calm=()=>Math.max(0,1500-(Date.now()-off));
   /* 重新登記：同一個播放器先切斷再連，iPhone 才不用再點一次；連不上才換新的 */
@@ -2056,7 +2056,7 @@ function drawLetters(){
   $('#th-try').hidden=letters.some(l=>l.asked||isDue(l)&&!l.reply);
   setHTML($('#th-letters'),letters.length?`<h2 class="sh" style="margin-top:28px">寄出去的信</h2><div class="th-list">${[...letters].sort((a,b)=>b.sent-a.sent).map(l=>`<button type="button" class="th-item${isDue(l)&&!l.read?' new':''}" data-letter="${esc(l.id)}"><i class="th-mini ${KIND(l)}"></i><span><b>${st(l)}</b>${thDate(l.sent)} 寄出</span></button>`).join('')}</div>`:'');
 }
-const paper=(hd,date,text,sg,font)=>`<article class="th-paper" style='--serif:${fontOf(font)}'><div class="hd"><b>${hd}</b><span>${date}</span></div><p class="tx">${esc(text)}</p>${sg?`<p class="sg">${sg}</p>`:''}</article>`;
+const paper=(hd,date,text,sg,font)=>`<article class="th-paper" style='--serif:${fontOf(font)}'><div class="hd"><b>${hd}</b><span>${date}</span></div><p class="tx">${esc(text)}</p>${sg?`<p class="th-sign">${sg}</p>`:''}</article>`;
 const say=t=>`<div class="say">${t}</div>`;
 function showLetter(id,err=''){
   const l=letters.find(x=>x.id===id);if(!l)return;const ok=arrived(l);
