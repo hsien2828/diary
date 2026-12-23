@@ -161,7 +161,9 @@ p.edf{min-height:7.6em}
 .empty{text-align:center;color:var(--mute);padding:30px 10px}
 .empty .ic{width:90px;margin:0 auto}
 /* sheet */
-.sheet{position:fixed;inset:0;background:rgba(30,24,20,.55);z-index:20;display:grid;place-items:center;padding:16px;overflow:auto}
+.sheet{position:fixed;inset:0;background:rgba(30,24,20,.55);z-index:20;display:grid;padding:16px;overflow:auto;overscroll-behavior:contain;outline:none}
+/* 視窗開著時，後面那一頁不能跟著滑 */
+html:has(#sheet:not([hidden])){overflow:hidden}
 .sheet[hidden]{display:none}
 .sheet .box{display:grid;justify-items:center;gap:12px;max-width:420px;width:100%;margin:auto}
 .sheet .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -1093,7 +1095,8 @@ async function save(ev){
 }
 
 /* ---------- sheet ---------- */
-function openSheet(h){const s=$('#sheet');s.innerHTML=h;s.hidden=false;s.querySelector('button')?.focus()}
+/* 每次都換一個新的視窗，從最上面開始：同一個一直用，iPhone 會記得上次捲到哪。焦點放在視窗本身：放在底下的按鈕，iPhone 會自己捲過去 */
+function openSheet(h){const old=$('#sheet'),s=old.cloneNode(false);old.replaceWith(s);s.innerHTML=h;s.hidden=false;s.tabIndex=-1;s.focus({preventScroll:true});s.scrollTop=0;requestAnimationFrame(()=>{s.scrollTop=0})}
 function closeSheet(){const next=$('#sheet .mk-pop');$('#sheet').hidden=true;$('#sheet').innerHTML='';if(next)setTimeout(dumpPrompt,350)}
 function showEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;
   openSheet(`<div class="box">${card(e)}<div class="acts"><button data-close>關閉</button><button data-edit="${esc(e.id)}">修改</button><button class="danger" data-del="${esc(e.id)}">刪除</button></div></div>`)}
@@ -1528,7 +1531,6 @@ function showLetter(id,err=''){
       <div id="th-paste" hidden><textarea id="th-manual" aria-label="貼上回信" placeholder="長按這裡，貼上回信"></textarea><button type="button" class="btn" data-manual="${esc(id)}">放進信封</button></div></div>`
     :say(`信已經寄到了，${whenText(l.due)} 之後回來收回信`);
   openSheet(`<div class="box">${top}${mine}${ok?paper('給你的回信',thDate(l.replied||l.due),l.reply,'小樹洞',l.font):''}<div class="acts"><button data-close>關閉</button><button class="danger" data-delletter="${esc(l.id)}">刪除</button></div></div>`);
-  $('#sheet').scrollTop=0;
 }
 /* 回信在 Claude 上的私人信箱寫：信用剪貼板帶過去（不放在網址裡），那一頁認得第一行的編號 */
 const MAILBOX='https://claude.ai/artifact/ReAS4sQ13ToQVcPuujQwNU';
