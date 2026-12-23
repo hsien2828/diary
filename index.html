@@ -1094,10 +1094,10 @@ const Music=(()=>{
       cur='';want=false;a.src=hush;a.play().catch(()=>{})}
   };
 })();
-/* Apple 的公開歌曲搜尋，不用帳號。先用一般的方式問，被瀏覽器擋下來就改用 callback */
+/* Apple 的公開歌曲搜尋，不用帳號。iPhone 有時會被 Apple 轉去「音樂」App 而問不到，所以換幾種問法：不指定音樂、指定音樂、最後用 callback */
 async function apple(path,q){
   const u=`https://itunes.apple.com/${path}?${new URLSearchParams(q)}`;
-  try{const r=await fetch(u);if(r.ok)return(await r.json()).results||[]}catch{}
+  for(const x of path==='search'?[u,u+'&media=music']:[u]){try{const r=await fetch(x);if(r.ok)return(await r.json()).results||[]}catch{}}
   return new Promise((ok,no)=>{
     const s=document.createElement('script'),cb='_song'+Math.random().toString(36).slice(2),end=()=>{clearTimeout(t);delete window[cb];s.remove()};
     const t=setTimeout(()=>{window[cb]=()=>{};s.remove();no(new Error('timeout'))},9000);
@@ -1122,10 +1122,10 @@ async function findSongs(){
   const q=$('#sgQ').value.trim(),n=++songAsk;if(!q)return;
   $('#sgQ').blur();$('#sgStatus').textContent='找歌中…';
   let h='',msg='';
-  try{const l=(await apple('search',{term:q,media:'music',entity:'song',country:'TW',lang:'zh_tw',limit:20})).filter(r=>r.previewUrl);
+  try{const l=(await apple('search',{term:q,entity:'song',country:'TW',lang:'zh_tw',limit:20})).filter(r=>r.kind==='song'&&r.previewUrl);
     h=l.map(r=>songRow({id:r.trackId,name:r.trackName,artist:r.artistName,art:r.artworkUrl100||'',url:r.previewUrl,link:r.trackViewUrl||''})).join('');
     if(!h)msg='找不到這首歌，換個字試試，或放自己的音檔';
-  }catch{msg='現在搜尋不到，看看有沒有連上網路，等一下再試'}
+  }catch{msg='現在搜尋不到，看看有沒有連上網路，或先放自己的音檔'}
   if(n!==songAsk||!$('#sgList'))return;
   Music.stop();$('#sgStatus').textContent=msg;if(!msg)$('#sgList').innerHTML=h;
 }
