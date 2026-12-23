@@ -238,6 +238,33 @@ html:has(#sheet:not([hidden])){overflow:hidden}
 .endp .in{justify-content:center;align-items:center;text-align:center}
 .endp .scr{font-size:30px;color:#b08d57}
 .endp .ic{width:90px}
+/* 配樂 */
+.sg{position:relative;align-self:flex-start;flex:none;display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:32px;margin:2px 0 4px;padding:0 13px 0 10px;border:1px solid #d3bd94;background:rgba(255,253,246,.75);color:#7a5a34;font:13px/1.3 var(--serif);text-align:start}
+.sg:after{content:"";position:absolute;inset:-6px 0}
+.sg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sg i{flex:none;display:flex;align-items:flex-end;gap:2px;width:13px;height:12px}
+.sg i b{flex:1;height:100%;border-radius:1px;background:#a9525e;transform-origin:50% 100%;transform:scaleY(.35)}
+.sg i b:nth-child(2){transform:scaleY(.75)}.sg i b:nth-child(3){transform:scaleY(.5)}
+.sg.on i b{animation:sg-eq .9s ease-in-out infinite alternate}
+.sg.on i b:nth-child(2){animation-delay:-.5s}.sg.on i b:nth-child(3){animation-delay:-.25s}
+.sg.on{background:#fbe9e6;border-color:#c98a8f}
+.sg.add{border-style:dashed;opacity:.75}
+.tk .sg{align-self:center}
+@keyframes sg-eq{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+.sg-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0}
+.sg-row+.sg-row{border-top:1px solid var(--line)}
+.sg-row b,.sg-row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.4}
+.sg-row b{font-weight:600}.sg-row small{font-size:13px;color:var(--mute)}
+.sg-row .use{border:1px solid var(--line);padding:0 14px;font-size:14px}
+.sg-art{position:relative;width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--acc2);display:grid;place-items:center;padding:0}
+.sg-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sg-art svg{position:relative;width:26px;height:26px;padding:6px;border-radius:50%;background:rgba(30,24,20,.62);fill:#fff}
+.sg-art .ps,.sg-art.on .pl0{display:none}.sg-art.on .ps{display:block}
+.sg-find{display:flex;gap:8px;margin:12px 0 4px}.sg-find .btn{flex:none;padding:0 18px}
+.sg-pick h4{margin:14px 0 2px;font-size:13px;font-weight:400;color:var(--mute)}
+.sg-pick .sample:empty{display:none}
+.sg-link{color:#fff;font-size:14px;padding:6px}
+.nav .snd[aria-pressed=false]{opacity:.5;text-decoration:line-through}
 /* notebook covers */
 .nbw{container-type:inline-size;width:100%}
 .nb{position:relative;width:100%;aspect-ratio:3/4.1;font-size:7.2cqw;--foil:linear-gradient(135deg,#8a6a2f,#f3dc9a 30%,#b8913f 50%,#fff1c1 65%,#9c7a35)}
@@ -749,6 +776,8 @@ window.Splash=(()=>{
     <label class="lbl" for="f-date">日期</label>
     <input type="date" id="f-date">
     <div id="extra"></div>
+    <span class="lbl">這一頁的歌（在本子裡翻到這頁就會播）</span>
+    <div id="song"></div>
     <span class="lbl">天氣</span>
     <div class="row" id="wx" role="group" aria-label="天氣"></div>
     <input type="text" id="f-title" maxlength="40" hidden>
@@ -986,6 +1015,7 @@ let covers=ls.get('tt.covers',{});
 let prefs=ls.get('tt.prefs',{});
 let font=null;
 let col=null,assets=null,dbUp=false;
+let song=null; // 正在寫的這一篇選的歌
 let cat='diary',mood=null,wx=null,star=0,tpl=null,editingId=null,keepPhoto=null,pendingFile=null,pendingUrl='';
 /* 寄出後 12 小時收得到回信。以前寄的信是等 24 小時，還沒回的也一起提早 */
 const TH_WAIT=432e5,sooner=l=>!l.reply&&l.due-l.sent===2*TH_WAIT?{...l,due:l.sent+TH_WAIT}:l;
@@ -1009,10 +1039,122 @@ function card(e,no,edit){
   const nb=no?`<div class="no">${no}</div>`:'',fs=e.font?` style='--serif:${fontOf(e.font)}'`:'';
   const H=edit?`<h3 class="edf" contenteditable="plaintext-only" spellcheck="false" data-f="title" data-ph="寫個標題" role="textbox" aria-label="標題">${esc(e.title)}</h3>`:`<h3>${tt}</h3>`;
   const P=edit?`<p class="edf" contenteditable="plaintext-only" spellcheck="false" data-f="text" data-ph="在這裡寫下今天的事…" role="textbox" aria-multiline="true" aria-label="內容">${esc(e.text)}</p>`:`<p>${tx}</p>`;
-  if(t==='post')return `<article class="pg post"${fs}>${u?`<figure class="ph"><img src="${esc(u)}" alt=""></figure>`:''}<div class="pb"><div class="pl">${u&&e.cap?`<span class="cap" style="text-align:left">${esc(e.cap)}</span>`:''}<div class="scr">${c.en}</div>${H}${e.stars?`<div class="st">${stars(e.stars)}</div>`:''}${P}</div><div class="pr"><div class="pstamp">${icon(e.mood)}</div><div class="pmark"><span>${d.getFullYear()}</span><b>${pad(d.getMonth()+1)}.${pad(d.getDate())}</b><span>${sub||c.n}</span></div></div></div>${nb}</article>`;
-  if(t==='ticket')return `<article class="pg ticket"${fs}><div class="tk"><div class="tkt"><span class="scr">${c.id==='movie'?'Admit One':c.en}</span><span>NO.${pad(d.getMonth()+1)}${pad(d.getDate())}</span></div>${u?`<figure class="ph2"><img src="${esc(u)}" alt=""></figure>${e.cap?`<span class="cap">${esc(e.cap)}</span>`:''}`:''}${edit?(sub?`<h3>${sub}</h3>`:''):`<h3>${sub||tt}</h3>`}${e.stars?`<div class="st" style="text-align:center">${stars(e.stars)}</div>`:''}<div class="tki"><span>日期<b>${d.getMonth()+1}/${d.getDate()}</b></span><span>心情${icon(e.mood)}</span><span>天氣<b>${w||'—'}</b></span></div>${edit?H:(sub&&e.title?`<h3 style="font-size:17px">${esc(e.title)}</h3>`:'')}${P}</div>${nb}</article>`;
-  return `<article class="pg letter"${fs}><div class="in"><div class="lh"><div class="stamp">${icon(e.mood)}</div><span class="scr">${c.en}</span><span class="oval">${pad(d.getMonth()+1)}/${pad(d.getDate())}</span></div><div class="dotl"></div>${u?`<figure class="pic"><img src="${esc(u)}" alt="">${cp}</figure>`:''}${H}${sub&&(e.title||edit)?`<div class="meta">${esc(c.fl)}：${sub}</div>`:''}${e.stars?`<div class="st">${stars(e.stars)}</div>`:''}${P}<div class="dotl" style="margin-top:auto"></div><div class="meta">${meta}</div></div>${nb}</article>`;
+  const S=songChip(e.song,edit);
+  if(t==='post')return `<article class="pg post"${fs}>${u?`<figure class="ph"><img src="${esc(u)}" alt=""></figure>`:''}<div class="pb"><div class="pl">${u&&e.cap?`<span class="cap" style="text-align:left">${esc(e.cap)}</span>`:''}<div class="scr">${c.en}</div>${H}${S}${e.stars?`<div class="st">${stars(e.stars)}</div>`:''}${P}</div><div class="pr"><div class="pstamp">${icon(e.mood)}</div><div class="pmark"><span>${d.getFullYear()}</span><b>${pad(d.getMonth()+1)}.${pad(d.getDate())}</b><span>${sub||c.n}</span></div></div></div>${nb}</article>`;
+  if(t==='ticket')return `<article class="pg ticket"${fs}><div class="tk"><div class="tkt"><span class="scr">${c.id==='movie'?'Admit One':c.en}</span><span>NO.${pad(d.getMonth()+1)}${pad(d.getDate())}</span></div>${u?`<figure class="ph2"><img src="${esc(u)}" alt=""></figure>${e.cap?`<span class="cap">${esc(e.cap)}</span>`:''}`:''}${edit?(sub?`<h3>${sub}</h3>`:''):`<h3>${sub||tt}</h3>`}${e.stars?`<div class="st" style="text-align:center">${stars(e.stars)}</div>`:''}<div class="tki"><span>日期<b>${d.getMonth()+1}/${d.getDate()}</b></span><span>心情${icon(e.mood)}</span><span>天氣<b>${w||'—'}</b></span></div>${edit?H:(sub&&e.title?`<h3 style="font-size:17px">${esc(e.title)}</h3>`:'')}${S}${P}</div>${nb}</article>`;
+  return `<article class="pg letter"${fs}><div class="in"><div class="lh"><div class="stamp">${icon(e.mood)}</div><span class="scr">${c.en}</span><span class="oval">${pad(d.getMonth()+1)}/${pad(d.getDate())}</span></div><div class="dotl"></div>${u?`<figure class="pic"><img src="${esc(u)}" alt="">${cp}</figure>`:''}${H}${S}${sub&&(e.title||edit)?`<div class="meta">${esc(c.fl)}：${sub}</div>`:''}${e.stars?`<div class="st">${stars(e.stars)}</div>`:''}${P}<div class="dotl" style="margin-top:auto"></div><div class="meta">${meta}</div></div>${nb}</article>`;
 }
+
+/* ---------- 配樂 ---------- */
+/* 一首歌有兩種：從 Apple 搜尋來的 {id,name,artist,art,url,link}，只有 30 秒試聽；自己的音檔 {lid,name}，存在手機裡，可以播整首 */
+const SONGS={},songKey=x=>x?String(x.lid||'t'+x.id):'';
+const songName=x=>esc(x.name)+(x.artist?' · '+esc(x.artist):'');
+function songChip(x,edit){
+  if(!x)return edit?'<button type="button" class="sg add" data-sgopen="1">♪ 放一首歌</button>':'';
+  const k=songKey(x);SONGS[k]=x;
+  return `<button type="button" class="sg${Music.on(k)?' on':''}" data-sg="${esc(k)}" aria-label="播放或暫停：${songName(x)}"><i><b></b><b></b><b></b></i><span>${songName(x)}</span></button>`;
+}
+const songLink=x=>x&&/^https:/.test(x.link||'')?`<a class="sg-link" href="${esc(x.link)}" target="_blank" rel="noopener">在 Apple Music 聽整首</a>`:'';
+/* 整個 App 只用這一個播放器：iPhone 要手指點過才准出聲，同一個播放器點過一次，之後翻頁換歌才放得出來 */
+const Music=(()=>{
+  const a=new Audio();a.loop=true;
+  let cur='',want=false,again='',hush='';
+  const on=k=>want&&cur===k;
+  const paint=()=>document.querySelectorAll('[data-sg]').forEach(b=>b.classList.toggle('on',on(b.dataset.sg)));
+  const start=()=>{const k=cur;want=true;document.querySelectorAll('.sg').forEach(b=>{if(b.dataset.sg===k&&SONGS[k])b.lastElementChild.textContent=SONGS[k].name+(SONGS[k].artist?' · '+SONGS[k].artist:'')});a.play().then(paint,e=>{if(k===cur&&e.name==='NotAllowedError'){want=false;paint()}});paint()};
+  const stop=()=>{want=false;again='';a.pause();paint()};
+  const fail=()=>{const k=cur;stop();cur='';const s=$('#sgStatus');if(s)s.textContent='這首歌現在放不出來，看看有沒有連上網路';
+    else document.querySelectorAll('.sg').forEach(b=>{if(b.dataset.sg===k)b.lastElementChild.textContent='現在放不出來，點一下再試'})};
+  a.addEventListener('error',async()=>{
+    const k=cur,x=SONGS[k];if(!k||!want)return;
+    /* 試聽的網址可能會換，用歌曲編號再問一次新的 */
+    if(!x?.id||again===k)return fail();
+    again=k;
+    try{const n=(await apple('lookup',{id:x.id,country:'TW'})).find(r=>r.previewUrl);
+      if(k!==cur||!want)return;if(!n)return fail();
+      SONGS[k]={...x,url:n.previewUrl};a.src=n.previewUrl;start();
+    }catch{if(k===cur&&want)fail()}
+  });
+  /* 離開 App 就暫停，回來再接著播 */
+  let back=false;
+  addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){back=want;if(want){a.pause();want=false;paint()}}else if(back){back=false;if(cur)start()}});
+  return{on,
+    stop(){back=false;stop()},
+    play(x){const k=songKey(x);if(!k)return stop();if(on(k))return;
+      SONGS[k]=SONGS[k]||x;const u=x.lid?KV.urls[x.lid]:SONGS[k].url;
+      if(k!==cur){cur=k;again='';if(!u){want=true;return fail()}a.src=u}
+      if('mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:x.name,artist:x.artist||'糰糰日記'});
+      start()},
+    toggle(k){on(k)?stop():this.play(SONGS[k])},
+    /* 打開本子的那一下先播一小段無聲的，讓之後翻頁時可以自動換歌 */
+    unlock(){
+      if(!hush){const n=2000,v=new DataView(new ArrayBuffer(44+n)),t=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+        t(0,'RIFF');v.setUint32(4,36+n,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);t(36,'data');v.setUint32(40,n,true);
+        for(let i=0;i<n;i++)v.setUint8(44+i,128);hush=URL.createObjectURL(new Blob([v],{type:'audio/wav'}))}
+      cur='';want=false;a.src=hush;a.play().catch(()=>{})}
+  };
+})();
+/* Apple 的公開歌曲搜尋，不用帳號。iPhone 有時會被 Apple 轉去「音樂」App 而問不到，所以換幾種問法：不指定音樂、指定音樂、最後用 callback */
+async function apple(path,q){
+  const u=`https://itunes.apple.com/${path}?${new URLSearchParams(q)}`;
+  for(const x of path==='search'?[u,u+'&media=music']:[u]){try{const r=await fetch(x);if(r.ok)return(await r.json()).results||[]}catch{}}
+  return new Promise((ok,no)=>{
+    const s=document.createElement('script'),cb='_song'+Math.random().toString(36).slice(2),end=()=>{clearTimeout(t);delete window[cb];s.remove()};
+    const t=setTimeout(()=>{window[cb]=()=>{};s.remove();no(new Error('timeout'))},9000);
+    window[cb]=j=>{end();ok(j.results||[])};s.onerror=()=>{end();no(new Error('offline'))};
+    s.src=u+'&callback='+cb;document.head.append(s)});
+}
+function songRow(x,btn){
+  const k=songKey(x);SONGS[k]=SONGS[k]||x;
+  return `<div class="sg-row"><button type="button" class="sg-art${Music.on(k)?' on':''}" data-sg="${esc(k)}" aria-label="試聽 ${esc(x.name)}">${x.art?`<img src="${esc(x.art)}" alt="">`:''}<svg class="pl0" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="ps" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><div><b>${esc(x.name)}</b><small>${esc(x.artist||'自己的音檔')}</small></div>${btn||`<button type="button" class="use" data-sguse="${esc(k)}">選這首</button>`}</div>`;
+}
+function drawSong(){
+  $('#song').innerHTML=song?songRow(song,'<div class="row"><button type="button" class="use" data-sgopen="1">換一首</button><button type="button" class="use" data-sgdrop="1" aria-label="拿掉這首歌">✕</button></div>'):'<button type="button" class="ghost" data-sgopen="1">♪ 選一首歌</button>';
+}
+function setSong(x){song=x;drawSong();drawPreview();queueDraft()}
+function openSongs(){
+  Music.stop();
+  const used=new Map();sorted().reverse().forEach(e=>{if(e.song&&!used.has(songKey(e.song)))used.set(songKey(e.song),e.song)});
+  openSheet(`<div class="box"><div class="panel sg-pick"><h3>選一首歌</h3><form class="sg-find" id="sgFind" autocomplete="off"><input type="text" id="sgQ" maxlength="60" enterkeyhint="search" placeholder="歌名或歌手" aria-label="歌名或歌手"><button type="submit" class="btn">搜尋</button></form><p class="sample" id="sgStatus" role="status"></p><div id="sgList">${used.size?'<h4>之前用過的歌</h4>'+[...used.values()].slice(0,8).map(x=>songRow(x)).join(''):''}</div><h4>想播整首</h4><label class="pick"><input type="file" id="sgFile" accept="audio/*,.mp3,.m4a,.aac,.wav">＋ 放自己的音檔</label><p class="sample">搜尋到的歌會播 Apple Music 的 30 秒試聽，要有網路；搜尋的字會送到 Apple。自己的音檔只存在這支手機，沒網路也能播。</p><div class="acts"><button type="button" data-close>取消</button></div></div></div>`);
+}
+let songAsk=0;
+async function findSongs(){
+  const q=$('#sgQ').value.trim(),n=++songAsk;if(!q)return;
+  $('#sgQ').blur();$('#sgStatus').textContent='找歌中…';
+  let h='',msg='';
+  try{const l=(await apple('search',{term:q,entity:'song',country:'TW',lang:'zh_tw',limit:20})).filter(r=>r.kind==='song'&&r.previewUrl);
+    h=l.map(r=>songRow({id:r.trackId,name:r.trackName,artist:r.artistName,art:r.artworkUrl100||'',url:r.previewUrl,link:r.trackViewUrl||''})).join('');
+    if(!h)msg='找不到這首歌，換個字試試，或放自己的音檔';
+  }catch{msg='現在搜尋不到，看看有沒有連上網路，或先放自己的音檔'}
+  if(n!==songAsk||!$('#sgList'))return;
+  Music.stop();$('#sgStatus').textContent=msg;if(!msg)$('#sgList').innerHTML=h;
+}
+async function addSongFile(f){
+  const say=t=>{const s=$('#sgStatus');if(s)s.textContent=t};
+  if(f.size>30*1048576)return say('這個檔案太大了，請選 30 MB 以內的');
+  say('放進來…');
+  const ext=f.name.split('.').pop().toLowerCase(),type=/^audio\//.test(f.type)?f.type:({mp3:'audio/mpeg',wav:'audio/wav',aac:'audio/aac'})[ext]||'audio/mp4';
+  const b=new Blob([f],{type}),u=URL.createObjectURL(b);
+  const good=await new Promise(ok=>{const t=new Audio();t.preload='metadata';t.onloadedmetadata=()=>ok(true);t.onerror=()=>ok(false);setTimeout(()=>ok(true),4000);t.src=u});
+  URL.revokeObjectURL(u);
+  if(!good)return say('這個檔案播不出來，請換成 mp3 或 m4a');
+  try{const lid='s'+newId();await KV.putImgAs(lid,b);if(!$('#sgFile'))return;closeSheet();setSong({lid,name:f.name.replace(/\.[^.]+$/,'')})}
+  catch{say('沒存成功，手機的空間可能滿了')}
+}
+/* 同一個音檔可以用在很多篇，所以不在刪日記時刪，而是打開 App 時把沒人用的清掉 */
+function sweepSongs(){
+  const keep=new Set([song,ls.get('tt.draft',null)?.song,ls.get('tt.draftEdit',null)?.song,...entries.map(e=>e.song)].map(x=>x?.lid));
+  Object.keys(KV.urls).forEach(k=>{if(k[0]==='s'&&!keep.has(k))KV.delImg(k)});
+}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.sg)Music.toggle(d.sg);
+  else if(d.sgopen)openSongs();
+  else if(d.sgdrop){Music.stop();setSong(null)}
+  else if(d.sguse){const x=SONGS[d.sguse];closeSheet();setSong(x)}
+});
+document.addEventListener('submit',ev=>{if(ev.target.id==='sgFind'){ev.preventDefault();findSongs()}});
+document.addEventListener('change',ev=>{if(ev.target.id==='sgFile'&&ev.target.files?.[0])addSongFile(ev.target.files[0])});
 
 /* ---------- write ---------- */
 function fmtLong(s){const d=parse(s);return `${d.getMonth()+1} 月 ${d.getDate()} 日，星期${WK[d.getDay()]}`}
@@ -1040,20 +1182,20 @@ function drawEditing(){
   $('#editing').innerHTML=e?`<div class="editing">正在修改 ${esc(e.date.slice(5).replace('-','/'))} 的這一篇<button type="button" id="cancelEdit">取消</button></div>`:'';
   $('#save').textContent=e?'存好修改':'收進本子裡';
 }
-function drawForm(){drawFonts();drawCats();drawMoods();drawWx();drawExtra();drawTpls();drawPhoto();drawEditing();drawHello();drawPreview()}
+function drawForm(){drawFonts();drawCats();drawMoods();drawWx();drawExtra();drawTpls();drawPhoto();drawSong();drawEditing();drawHello();drawPreview()}
 function drawPreview(){
   const c=CAT[cat],ex=$('#f-extra')?.value.trim()||'',title=$('#f-title').value.trim(),text=$('#f-text').value.trim();
-  const e={cat,date:$('#f-date').value||today(),mood:mood??2,weather:wx,title,text,photo:pendingUrl?{blob:pendingUrl}:keepPhoto,place:c.f==='place'?ex:'',subject:c.f==='subject'?ex:'',stars:c.stars?star:0,tpl:tpl||'',font:font||prefs.font||'serif',cap:$('#f-cap').value.trim()};
+  const e={cat,date:$('#f-date').value||today(),mood:mood??2,weather:wx,title,text,photo:pendingUrl?{blob:pendingUrl}:keepPhoto,place:c.f==='place'?ex:'',subject:c.f==='subject'?ex:'',stars:c.stars?star:0,tpl:tpl||'',font:font||prefs.font||'serif',cap:$('#f-cap').value.trim(),song};
   $('#preview').innerHTML=card(e,0,true);
 }
 function resetForm(){
-  editingId=null;mood=null;wx=null;star=0;tpl=null;font=null;keepPhoto=null;pendingFile=null;
+  editingId=null;mood=null;wx=null;star=0;tpl=null;font=null;song=null;keepPhoto=null;pendingFile=null;
   if(pendingUrl)URL.revokeObjectURL(pendingUrl);pendingUrl='';
   $('#f-title').value='';$('#f-text').value='';$('#f-cap').value='';$('#f-date').value=today();drawForm();
 }
 function loadForm(e){
   flushDraft();
-  editingId=e.id;cat=catOf(e);mood=e.mood??null;wx=e.weather??null;star=e.stars||0;tpl=e.tpl||null;font=e.font||null;keepPhoto=e.photo||null;pendingFile=null;pendingUrl='';
+  editingId=e.id;cat=catOf(e);mood=e.mood??null;wx=e.weather??null;star=e.stars||0;tpl=e.tpl||null;font=e.font||null;song=e.song||null;keepPhoto=e.photo||null;pendingFile=null;pendingUrl='';
   $('#f-title').value=e.title||'';$('#f-cap').value=e.cap||'';$('#f-text').value=e.text||'';$('#f-date').value=e.date;drawForm();
   if($('#f-extra'))$('#f-extra').value=e.subject||e.place||'';
   closeSheet();goView('write');scrollTo(0,0);
@@ -1078,12 +1220,12 @@ function status(t){$('#status').textContent=t}
 async function save(ev){
   ev.preventDefault();
   const title=$('#f-title').value.trim(),text=$('#f-text').value.trim(),date=$('#f-date').value||today(),ex=$('#f-extra')?.value.trim()||'';
-  if(!title&&!text&&!pendingFile&&!keepPhoto&&!ex){status('先寫一點點什麼吧');$('#preview [data-f=text]')?.focus();return}
+  if(!title&&!text&&!pendingFile&&!keepPhoto&&!ex&&!song){status('先寫一點點什麼吧');$('#preview [data-f=text]')?.focus();return}
   const btn=$('#save');btn.disabled=true;status('收進本子裡…');
   try{
     let photo=keepPhoto;if(pendingFile)photo=await storeImage(pendingFile,1600,700);
     const prev=editingId&&entries.find(x=>x.id===editingId),c=CAT[cat];
-    const e={id:editingId||newId(),cat,date,mood:mood??2,weather:wx,title,text,photo:photo||null,place:c.f==='place'?ex:'',subject:c.f==='subject'?ex:'',stars:c.stars?star:0,tpl:tpl||'',font:font||prefs.font||'serif',created:prev?.created||Date.now(),cap:$('#f-cap').value.trim(),updated:Date.now()};
+    const e={id:editingId||newId(),cat,date,mood:mood??2,weather:wx,title,text,photo:photo||null,place:c.f==='place'?ex:'',subject:c.f==='subject'?ex:'',stars:c.stars?star:0,tpl:tpl||'',font:font||prefs.font||'serif',created:prev?.created||Date.now(),cap:$('#f-cap').value.trim(),song:song||null,updated:Date.now()};
     if(prev?.photo?.lid&&prev.photo.lid!==photo?.lid)KV.delImg(prev.photo.lid);
     entries=entries.filter(x=>x.id!==e.id).concat(e);const ok=await ls.set('tt.entries',entries);
     if(!ok)throw new Error('not stored');
@@ -1097,9 +1239,9 @@ async function save(ev){
 /* ---------- sheet ---------- */
 /* 每次都換一個新的視窗，從最上面開始：同一個一直用，iPhone 會記得上次捲到哪。焦點放在視窗本身：放在底下的按鈕，iPhone 會自己捲過去 */
 function openSheet(h){const old=$('#sheet'),s=old.cloneNode(false);old.replaceWith(s);s.innerHTML=h;s.hidden=false;s.tabIndex=-1;s.focus({preventScroll:true});s.scrollTop=0;requestAnimationFrame(()=>{s.scrollTop=0})}
-function closeSheet(){const next=$('#sheet .mk-pop');$('#sheet').hidden=true;$('#sheet').innerHTML='';if(next)setTimeout(dumpPrompt,350)}
+function closeSheet(){if($('#reader').hidden)Music.stop();const next=$('#sheet .mk-pop');$('#sheet').hidden=true;$('#sheet').innerHTML='';if(next)setTimeout(dumpPrompt,350)}
 function showEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;
-  openSheet(`<div class="box">${card(e)}<div class="acts"><button data-close>關閉</button><button data-edit="${esc(e.id)}">修改</button><button class="danger" data-del="${esc(e.id)}">刪除</button></div></div>`)}
+  openSheet(`<div class="box">${card(e)}${songLink(e.song)}<div class="acts"><button data-close>關閉</button><button data-edit="${esc(e.id)}">修改</button><button class="danger" data-del="${esc(e.id)}">刪除</button></div></div>`)}
 function drawIcons(){
   const slots=[['main','主圖示',mainIcon()],['splash','開啟動畫',splashUrl()?`<img class="ic" src="${esc(splashUrl())}" alt="">`:mascot(1)],...MOODS.map((m,i)=>['m'+i,m.n,icon(i)])];
   openSheet(`<div class="box"><div class="panel"><h3>我的圖示</h3><p class="sample">可以放你自己的貼圖或照片，取代預設的小狗。圖片只存在這支手機裡，不會上傳到網路。</p><div class="slots">${slots.map(([k,n,h])=>`<div class="slot">${h}<b>${n}</b><label>換一張<input type="file" accept="image/*" data-icon="${k}"></label>${icons[k]?`<button data-unicon="${k}">用回預設</button>`:''}</div>`).join('')}</div><p class="sample" id="iconStatus"></p><div class="bk"><h3>備份</h3><p class="sample">日記只存在這支手機。建議每個月按一次「匯出備份」，把檔案存到「檔案」App 或 iCloud。換手機時用「匯入備份」放回來。</p><div class="acts"><button id="bkExport">匯出備份</button><label class="bkin">匯入備份<input type="file" id="bkImport" accept=".json,application/json"></label></div><p class="sample" id="bkStatus"></p></div><div class="acts"><button data-close>完成</button></div></div></div>`);
@@ -1127,7 +1269,7 @@ function drawDays(){
   for(let d=1;d<=days;d++){const k=`${calMonth}-${pad(d)}`,e=byDay[k],mk=marksOn(k);h+=`<button data-day="${k}" class="${k===t?'today':''}" aria-label="${m} 月 ${d} 日${e?'，'+MOODS[e.mood??2].n:''}${mk.map(x=>'，'+esc(markName(x))).join('')}">${d}${dayFace(e,mk)}</button>`}
   $('#cal').innerHTML=h;
   $('#list').innerHTML=list.length?list.reverse().map(e=>{const u=photoUrl(e.photo),d=parse(e.date),c=CAT[catOf(e)];
-    return `<button class="ent" data-show="${esc(e.id)}">${icon(e.mood)}<div><small>${d.getMonth()+1}/${d.getDate()} 星期${WK[d.getDay()]} · ${c.n}</small><h3>${esc(e.title||e.subject||e.place||'無題的一天')}</h3><p>${esc(e.text)}</p></div>${u?`<img src="${esc(u)}" alt="">`:'<span></span>'}</button>`}).join('')
+    return `<button class="ent" data-show="${esc(e.id)}">${icon(e.mood)}<div><small>${d.getMonth()+1}/${d.getDate()} 星期${WK[d.getDay()]} · ${c.n}${e.song?' · ♪':''}</small><h3>${esc(e.title||e.subject||e.place||'無題的一天')}</h3><p>${esc(e.text)}</p></div>${u?`<img src="${esc(u)}" alt="">`:'<span></span>'}</button>`}).join('')
     :`<div class="empty">${icon(2)}<p>這個月還沒有${dcat==='all'?'日記':'「'+CAT[dcat].n+'」'}<br>點日曆上的任何一天就能補寫</p></div>`;
 }
 
@@ -1249,6 +1391,7 @@ function drawShelves(){
   setHTML($('#shelves'),`<h2 class="sh">每月的本子</h2><div class="shelf">${months.map(sp).join('')}</div><h2 class="sh">年度之書</h2><div class="shelf">${years.map(sp).join('')}</div>`);
 }
 function drawBook(){
+  Music.stop();
   let key=openBook;const isSample=!entries.length;
   if(isSample)key='all:'+today().slice(0,7);
   else if(!key||!key.startsWith(bcat+':')){const{months}=periods(bcat);key=bcat+':'+(months.find(p=>listFor(bcat+':'+p).length)||months[0]);openBook=key}
@@ -1284,22 +1427,22 @@ function openReader(){
   const show=anim=>{
     const p=key.split(':')[1],isY=p.length===4,base=bookPages(key,list,isSample),r=$('#reader');
     const cv=coverOf(key),look=lookOf(cv),nbh=notebook(key,list.length);
-    let pages=[],marks=[];
+    let pages=[],marks=[],tunes=[];
     if(isY){
-      pages.push(base[0]);marks.push('s');
+      pages.push(base[0]);marks.push('s');tunes.push(null);
       for(let m=1;m<=12;m++){const ml=list.filter(e=>Number(e.date.slice(5,7))===m);
-        pages.push(monthCover(p,m,ml.length));marks.push(m);
-        ml.forEach(e=>{pages.push(card(e,pages.length+1));marks.push(m)});}
+        pages.push(monthCover(p,m,ml.length));marks.push(m);tunes.push(null);
+        ml.forEach(e=>{pages.push(card(e,pages.length+1));marks.push(m);tunes.push(e.song)});}
       pages.push(base[base.length-1]);marks.push(12);
-    }else{pages=base;marks=base.map(()=>'s')}
+    }else{pages=base;marks=base.map(()=>'s');tunes=[null,...list.map(e=>e.song)]}
     const cnt=m=>list.filter(e=>Number(e.date.slice(5,7))===m).length;
     const tabs=isY?`<button class="tsum" data-go="s">總覽</button><div class="mtabs">${MON.map((_,i)=>`<button class="mtab${cnt(i+1)?'':' empty'}" style="--t:${MCOL[i]}" data-go="${i+1}" aria-label="${i+1} 月">${i+1}月</button>`).join('')}</div>`:'';
     const below=$('#shelves').getBoundingClientRect().top;
     $('#stage').hidden=true;r.classList.add('obr');r.hidden=false;r.style.paddingBottom='';
-    r.innerHTML=`<h2 class="obh">${isY?p+' 年度之書':Number(p.slice(5))+' 月 · '+p.slice(0,4)}</h2><div class="ob k-${cv.kind}${isY?' yr':''}${anim?' shut':''}" style="${look.vars}">${tabs}<div class="lb"><i></i></div><div class="gut"></div><div class="obk"><div class="pages" id="strip" tabindex="0" aria-label="書頁">${pages.map((h,k)=>`<div class="leaf">${h}<i class="shade"></i></div>`).join('')}</div><i class="rib"></i></div>${cv.kind==='spiral'?RINGSVG:''}<div class="cvb">${nbh}</div><div class="cvw" hidden style="--fl:${cv.kind==='spiral'?1.1:1.3}em"><div class="leaf"><div class="cvp">${nbh}</div><i class="shade"></i></div></div><div class="cvs">${nbh}</div></div><div class="nav"><button id="pprev" aria-label="上一頁">‹</button><span id="pnum">1 / ${pages.length}</span><button id="pnext" aria-label="下一頁">›</button><button class="close" id="closeBk">闔上</button></div>`;
+    r.innerHTML=`<h2 class="obh">${isY?p+' 年度之書':Number(p.slice(5))+' 月 · '+p.slice(0,4)}</h2><div class="ob k-${cv.kind}${isY?' yr':''}${anim?' shut':''}" style="${look.vars}">${tabs}<div class="lb"><i></i></div><div class="gut"></div><div class="obk"><div class="pages" id="strip" tabindex="0" aria-label="書頁">${pages.map((h,k)=>`<div class="leaf">${h}<i class="shade"></i></div>`).join('')}</div><i class="rib"></i></div>${cv.kind==='spiral'?RINGSVG:''}<div class="cvb">${nbh}</div><div class="cvw" hidden style="--fl:${cv.kind==='spiral'?1.1:1.3}em"><div class="leaf"><div class="cvp">${nbh}</div><i class="shade"></i></div></div><div class="cvs">${nbh}</div></div><div class="nav"><button id="pprev" aria-label="上一頁">‹</button><span id="pnum">1 / ${pages.length}</span><button id="pnext" aria-label="下一頁">›</button>${tunes.some(Boolean)?`<button class="snd" id="sndBk" aria-label="翻頁時播歌" aria-pressed="${!prefs.quiet}">♪</button>`:''}<button class="close" id="closeBk">闔上</button></div>`;
     const s=$('#strip'),ps=[...s.children],N=ps.length,w=()=>s.clientWidth||1;
     const slow=!matchMedia('(prefers-reduced-motion:reduce)').matches;
-    let i=0,busy=false;
+    let i=0,busy=false,heard=0;
     /* 柔軟的紙：翻動中的那一頁切成細長條，一條接一條各轉一點點，整張紙就會彎出弧度 */
     const NS=12,CURL=95,backOf=el=>el.style.getPropertyValue('--bk')||'#faf5ea';
     const curlOn=el=>{if(el._c)return;const pg0=el.firstElementChild,W=el.clientWidth,H=el.clientHeight,sw=W/NS,bk=backOf(el);
@@ -1320,7 +1463,9 @@ function openReader(){
         const lit=Math.abs(Math.sin(cum*Math.PI/180));st._f.style.opacity=(lit*.32).toFixed(3);st._b.style.opacity=(lit*.26).toFixed(3)})};
     const layout=()=>{ps.forEach((el,k)=>{el.classList.remove('anim','turn');el.style.zIndex=k<i?k:1000-k;setA(el,k<i?-180:0);el.style.visibility=(k===i||k===i+1)?'visible':'hidden'});
       left(i);$('#pnum').textContent=`${i+1} / ${N}`;
-      const m=String(marks[i]);r.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===m?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'))};
+      const m=String(marks[i]);r.querySelectorAll('[data-go]').forEach(b=>b.dataset.go===m?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));
+      /* 停在新的一頁才換歌；拖一半又放回來的不算 */
+      if(heard!==i){heard=i;if(!prefs.quiet)Music.play(tunes[i])}};
     /* 左邊露出來的是第 k 頁前面那張紙的背面；第一頁前面就是封面內側 */
     const lb=r.querySelector('.lb'),inner=`color-mix(in srgb,${look.col.c} 32%,#f6efe2)`,left=k=>lb.style.setProperty('--lp',k?backOf(ps[k-1]):inner);
     layout();
@@ -1356,6 +1501,7 @@ function openReader(){
       requestAnimationFrame(()=>requestAnimationFrame(()=>{ob.classList.remove('shut');fit();spin(cvl,0,-180,()=>{cvw.hidden=true;lb.style.visibility='';busy=false})}))}
     r._shut=done=>{if(busy||!slow){done();return}
       busy=true;cvw.hidden=false;cvl.style.setProperty('--bk',lb.style.getPropertyValue('--lp'));lb.style.visibility='hidden';ob.classList.add('shut');fit(true);ringMove(true);spin(cvl,-180,0,done)};
+    const snd=$('#sndBk');if(snd)snd.onclick=()=>{prefs={...prefs,quiet:!prefs.quiet};saveCfg('cfg-prefs',prefs);snd.setAttribute('aria-pressed',String(!prefs.quiet));Music.play(prefs.quiet?null:tunes[i])};
     $('#pprev').onclick=()=>go(-1);$('#pnext').onclick=()=>go(1);
     r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const g=b.dataset.go,j=marks.findIndex(x=>String(x)===g);if(j>=0)goto(j)});
     s.onkeydown=e=>{if(e.key==='ArrowLeft'){go(-1);e.preventDefault()}if(e.key==='ArrowRight'){go(1);e.preventDefault()}};
@@ -1391,10 +1537,11 @@ function openReader(){
       s.addEventListener('touchmove',moveDrag,{passive:false});
       s.addEventListener('touchend',endDrag);s.addEventListener('touchcancel',endDrag);
     }else{
-      s.addEventListener('pointerdown',e=>{startDrag(e);if(drag)try{s.setPointerCapture(e.pointerId)}catch{}});
+      s.addEventListener('pointerdown',e=>{if(e.target.closest('.sg'))return;startDrag(e);if(drag)try{s.setPointerCapture(e.pointerId)}catch{}});
       s.addEventListener('pointermove',moveDrag);s.addEventListener('pointerup',endDrag);s.addEventListener('pointercancel',endDrag);
     }
   };
+  if(!prefs.quiet&&list.some(e=>e.song))Music.unlock();
   const st=$('#stage');
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){show(false);return}
   st.classList.add('unsnap');$('#openBk').disabled=true;
@@ -1403,7 +1550,7 @@ function openReader(){
   setTimeout(()=>{if(st.isConnected)show(true)},wait);
 }
 /* 封面翻回來蓋上，再扣好扣子或綁好綁帶 */
-function closeReader(){const r=$('#reader'),shut=r._shut;if(!shut)return;r._shut=null;
+function closeReader(){const r=$('#reader'),shut=r._shut;if(!shut)return;r._shut=null;Music.stop();
   shut(()=>{drawBook();if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
     const st=$('#stage');st.classList.add('instant','unsnap');st.getBoundingClientRect();st.classList.remove('instant');
     requestAnimationFrame(()=>st.classList.remove('unsnap'))})}
@@ -1470,6 +1617,7 @@ function renderData(){
 function goView(v){history.replaceState(null,'','#'+v);route()}
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-v]');if(!a)return;e.preventDefault();if(a.dataset.v!==view){goView(a.dataset.v);scrollTo(0,0)}});
 function route(){
+  Music.stop();
   view=['write','tree','dump','days','books'].includes(location.hash.slice(1))?location.hash.slice(1):'write';
   for(const v of['write','tree','dump','days','books'])$('#v-'+v).hidden=v!==view;
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
@@ -1871,11 +2019,11 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'
 
 /* ---------- 自動存草稿（記憶） ---------- */
 let draftT=0,draftImg={};
-function draftObj(){return{editingId,cat,date:$('#f-date').value||today(),mood,wx,star,tpl,font,title:$('#f-title').value,text:$('#f-text').value,extra:$('#f-extra')?.value||'',cap:$('#f-cap').value,keepPhoto,hasPhoto:!!pendingFile,at:Date.now()}}
+function draftObj(){return{editingId,cat,date:$('#f-date').value||today(),mood,wx,star,tpl,font,title:$('#f-title').value,text:$('#f-text').value,extra:$('#f-extra')?.value||'',cap:$('#f-cap').value,song,keepPhoto,hasPhoto:!!pendingFile,at:Date.now()}}
 function flushDraft(){
   clearTimeout(draftT);draftT=0;
   const d=draftObj(),key=editingId?'tt.draftEdit':'tt.draft';
-  const empty=!editingId&&!d.title.trim()&&!d.text.trim()&&!d.extra.trim()&&!d.cap.trim()&&!pendingFile;
+  const empty=!editingId&&!d.title.trim()&&!d.text.trim()&&!d.extra.trim()&&!d.cap.trim()&&!pendingFile&&!song;
   if(empty){clearDraft(key);return}
   ls.set(key,d);
   const pid=key+'-photo';
@@ -1887,7 +2035,7 @@ function clearDraft(key){if(key===(editingId?'tt.draftEdit':'tt.draft')){clearTi
 function restoreDraft(key){
   const d=ls.get(key,null);if(!d||typeof d!=='object')return false;
   if(key==='tt.draftEdit'&&!entries.some(x=>x.id===d.editingId)){clearDraft(key);return false}
-  editingId=key==='tt.draftEdit'?d.editingId:null;cat=CAT[d.cat]?d.cat:'diary';mood=d.mood??null;wx=d.wx??null;star=d.star||0;tpl=d.tpl||null;font=d.font||null;keepPhoto=d.keepPhoto||null;
+  editingId=key==='tt.draftEdit'?d.editingId:null;cat=CAT[d.cat]?d.cat:'diary';mood=d.mood??null;wx=d.wx??null;star=d.star||0;tpl=d.tpl||null;font=d.font||null;song=d.song||null;keepPhoto=d.keepPhoto||null;
   $('#f-title').value=d.title||'';$('#f-text').value=d.text||'';$('#f-cap').value=d.cap||'';$('#f-date').value=d.date||today();
   drawForm();if($('#f-extra'))$('#f-extra').value=d.extra||'';
   if(d.hasPhoto){const pid=key+'-photo';KV.getImg(pid).then(b=>{if(!b||(editingId?'tt.draftEdit':'tt.draft')!==key)return;draftImg[pid]=b;pendingFile=b;if(pendingUrl)URL.revokeObjectURL(pendingUrl);pendingUrl=URL.createObjectURL(b);drawPhoto();drawPreview()})}
@@ -1975,7 +2123,7 @@ async function setSplashIcon(){
   }catch{Splash.icon('')}
 }
 async function exportBackup(){
-  bkStatus('打包中…');
+  bkStatus('打包中…');sweepSongs();
   try{
     /* 照片一張一張轉好就收成 Blob，照片很多時才不會一次佔滿記憶體 */
     const parts=[];
@@ -1991,7 +2139,7 @@ async function importBackup(f){
   bkStatus('讀取中…');
   try{
     const j=JSON.parse(await f.text());if(j?.app!=='tuantuan-diary'||!j.data)throw 0;
-    for(const[k,u]of Object.entries(j.images||{}))if(typeof u==='string'&&u.startsWith('data:image/'))await KV.putImgAs(k,dataToBlob(u));
+    for(const[k,u]of Object.entries(j.images||{}))if(typeof u==='string'&&/^data:(image|audio)\//.test(u))await KV.putImgAs(k,dataToBlob(u));
     const d=j.data,have=new Map(entries.map(e=>[e.id,e]));let n=0;
     for(const e of d['tt.entries']||[]){const o=have.get(e.id);if(!o||(e.updated||0)>(o.updated||0)){have.set(e.id,e);n++}}
     entries=[...have.values()];ls.set('tt.entries',entries);
@@ -2017,7 +2165,7 @@ async function importBackup(f){
 }
 document.addEventListener('click',ev=>{if(ev.target.closest?.('#bkExport'))exportBackup()});
 document.addEventListener('change',ev=>{if(ev.target.id==='bkImport'&&ev.target.files?.[0])importBackup(ev.target.files[0])});
-function boot(){setTouchIcon();Splash.ready();dumpPrompt()}
+function boot(){sweepSongs();setTouchIcon();Splash.ready();dumpPrompt()}
 boot();
 });
 </script>
