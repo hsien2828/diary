@@ -2076,7 +2076,7 @@ function route(){
   for(const v of['write','tree','dump','days','books'])$('#v-'+v).hidden=v!==view;
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(view==='books')drawBook();
-  if(view==='tree'){drawTree();drawTune();if(prefs.treeMusic)Music.play(tuneNow())} // 上次開著音樂離開，回來就接著放
+  if(view==='tree'){drawTree();startTune()}
   if(view==='dump')drawDumps();
 }
 /* ---------- 小樹洞 ---------- */
@@ -2119,11 +2119,15 @@ const tuneNow=()=>tuneList(Math.round(parse(today())/DAY))[tunePick()%TUNES.leng
 function drawTune(){const x=tuneNow(),k=songKey(x),on=Music.on(k);
   setHTML($('#th-music'),`<button type="button" class="sg" id="th-tune" data-sg="${k}" aria-label="背景音樂：${x.name}"><i aria-hidden="true"><b></b><b></b><b></b></i><span>${x.name}</span></button><button type="button" class="ghost" id="th-next">換一首</button>`);
   const b=$('#th-tune');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
-function nextTune(){keepTune(true,{d:today(),n:tunePick()+1});drawTune();Music.play(tuneNow())}
-const keepTune=(on,treePick=prefs.treePick)=>{prefs={...prefs,treeMusic:on,treePick};saveCfg('cfg-prefs',prefs)};
-/* 開關由歌曲共用的點擊處理，這裡只記住下次要不要接著放 */
+/* 點進小樹洞就自動放；自己關掉的話，這次就安靜，下次點進來再放 */
+let tuneOff=false;
+function startTune(){tuneOff=false;drawTune();Music.play(tuneNow())}
+function nextTune(){prefs={...prefs,treePick:{d:today(),n:tunePick()+1}};saveCfg('cfg-prefs',prefs);startTune()}
+/* 開關由歌曲共用的點擊處理，這裡只記住是不是自己關的 */
 $('#th-music').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
-  if(b.id==='th-next')nextTune();else keepTune(!Music.on(b.dataset.sg))});
+  if(b.id==='th-next')nextTune();else tuneOff=Music.on(b.dataset.sg)});
+/* 一打開 App 就在這一頁時，iPhone 要手指點過才准出聲，所以點頁面任何地方（例如開始寫信）就開始放 */
+document.addEventListener('click',ev=>{if(view==='tree'&&!tuneOff&&!Music.now()&&!ev.target.closest?.('#th-music,a'))startTune()});
 function drawTree(){
   const warm=warmTree(),sec=$('#v-tree');
   if(!treeReady){sec.classList.add('th-wait');Promise.race([warm,new Promise(r=>setTimeout(r,1200))]).then(()=>sec.classList.remove('th-wait'))}
