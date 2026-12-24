@@ -632,6 +632,14 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .th-get b{font-size:18px}.th-get p{margin:0;color:var(--mute);font-size:14px}
 .th-get a.btn{display:grid;place-items:center;min-height:48px;border-radius:999px;text-decoration:none}#th-manual{min-height:140px}#th-paste:not([hidden]){display:grid;gap:8px}
 #th-try{margin-top:20px;font-size:14px}
+#th-note{margin-top:14px;font-size:14px}
+.nt ol{list-style:none;counter-reset:n;margin:14px 0 0;padding:0;display:grid;gap:18px}
+.nt li{counter-increment:n;position:relative;padding-left:38px;display:grid;gap:8px;justify-items:start}
+.nt li:before{content:counter(n);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--acc2);display:grid;place-items:center;font-size:14px}
+.nt li b{line-height:26px}.nt li p{margin:0;font-size:14px;line-height:1.6;color:var(--mute)}
+.nt a.btn{display:inline-grid;place-items:center;text-decoration:none;min-height:44px;padding:0 20px;border-radius:999px}
+.nt-key{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%}.nt-key input{-webkit-text-security:disc;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:inherit}
+.nt-say{margin:16px 0 0;font-size:15px}.nt-say:empty{display:none}
 .sheet .say{color:#fff;font-size:15px;text-align:center}
 .th-ani .care{font-size:15px;background:#fffaf0;color:#3b332c!important;border-radius:14px;padding:10px 14px;text-align:start;text-shadow:none!important}
 .th-ani .msg .care a{color:inherit;font-weight:600}
@@ -866,6 +874,7 @@ window.Splash=(()=>{
     </div><div class="fr0"><img alt="" decoding="sync" data-src="img/front-a.webp"></div></div>
     <div class="th-go"><button type="submit" class="btn" id="th-send">裝進信封，寄出去</button><span id="th-status" role="status"></span></div>
   </form>
+  <button type="button" class="ghost" id="th-note" hidden>回信時間到了，通知我</button>
   <div id="th-letters"></div>
   <button type="button" class="ghost" id="th-try" hidden>放一封測試信，先試試收回信</button>
   <p class="th-help">信和日記是分開的，不會出現在日記或本子裡。如果難受到快撐不住，請不要只等回信，可以打 <a href="tel:1925">1925</a> 安心專線，24 小時都有人接。</p>
@@ -2147,6 +2156,112 @@ async function takeReply(id){
   showLetter(id,t?'剪貼板裡的字不太像回信，看一下對不對':'讀不到剪貼板，把回信貼在下面');
   $('#th-paste').hidden=false;$('#th-manual').value=t||'';
 }
+/* ---------- 回信通知 ---------- */
+/* 糰糰關著時不能自己定時跳通知，所以借用你自己 GitHub 的私人空間 tuantuan-notify：糰糰把提醒的時間放過去，
+   那邊每半小時看一次，到了就傳通知。信的內容不會離開手機。寄通知的程式在 notify/ 裡，設定時由糰糰放進去。
+   tt.push 只存在這支手機、不放進備份：{tok 鑰匙, vapid 簽名用的鑰匙, ep 通知地址, due:{信的編號:檔名}, bad 鑰匙失效} */
+const NOTE=(()=>{
+  const OWNER='hsien2828',REPO='tuantuan-notify',EMPTY='e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
+  const NEW_REPO=`https://github.com/new?owner=${OWNER}&name=${REPO}&visibility=private&description=${encodeURIComponent('糰糰日記的回信提醒，只放時間')}`;
+  const NEW_KEY=`https://github.com/settings/personal-access-tokens/new?name=${REPO}&description=${encodeURIComponent('糰糰日記的回信通知')}&target_name=${OWNER}&expires_in=365&contents=write&workflows=write`;
+  const get=()=>ls.get('tt.push',null)||{},put=x=>ls.set('tt.push',{...get(),...x});
+  const err=t=>Object.assign(new Error(t),{say:t}),wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const can=()=>'PushManager'in window&&'Notification'in window&&'serviceWorker'in navigator;
+  const on=()=>!!get().ep;
+  async function api(path,opt={},tok=get().tok){
+    let r;for(let i=0;i<4;i++){
+      try{r=await fetch(`https://api.github.com/repos/${OWNER}/${REPO}${path}`,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'}})}catch{throw err('連不到 GitHub，看一下網路再試一次')}
+      if(r.status!==409||path==='')break;await wait(600*(i+1))}   // 409：剛好同時有別的更新，等一下再放
+    if(r.status===401){if(on()&&tok===get().tok){await put({bad:1});draw()}throw err('鑰匙不能用了，請再拿一組新的')}
+    return r;
+  }
+  const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),utf=t=>{let s='';for(const b of new TextEncoder().encode(t))s+=String.fromCharCode(b);return btoa(s)};
+  /* 放一個檔案；已經有了就換成新的 */
+  async function save(path,text,tok){
+    const old=await api('/contents/'+path,{},tok),sha=old.ok?(await old.json()).sha:undefined;
+    const r=await api('/contents/'+path,{method:'PUT',body:JSON.stringify({message:'糰糰日記更新',content:utf(text),sha})},tok);
+    if(r.status===403||r.status===404)throw err('鑰匙的權限不夠。重新拿一組，中間的設定不要改，只選 '+REPO);
+    if(!r.ok)throw err(`GitHub 沒有存成功（${r.status}），再試一次`);
+  }
+  async function subscribe(vapid){
+    const reg=await navigator.serviceWorker.ready,old=await reg.pushManager.getSubscription();
+    const key=Uint8Array.from(atob(vapid.pub.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+    if(old){const k=old.options.applicationServerKey;if(k&&b64(k)===b64(key))return old;await old.unsubscribe()}
+    return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+  }
+  const phone=(sub,vapid,test)=>save('phone.json',JSON.stringify({sub,vapid,test,at:Date.now()},null,1));
+  async function setup(tok,tell){
+    if(Notification.permission!=='granted')throw err('先做第 1 步，允許通知');
+    if(!/^github_pat_\w{20,}$/.test(tok))throw err('這不像鑰匙。鑰匙是 github_pat_ 開頭的一長串字');
+    tell('正在檢查…');
+    const r=await api('',{},tok);
+    if(r.status===404)throw err(`找不到 ${REPO}。看一下第 2 步做了沒，或第 3 步有沒有選到它`);
+    if(!r.ok)throw err(`GitHub 沒有回應（${r.status}），等一下再試`);
+    if(!(await r.json()).private)throw err(`${REPO} 是公開的，請刪掉，照第 2 步重新開一個私人的`);
+    tell('正在把發通知的程式放過去…');
+    const files=await Promise.all(['send.mjs','notify.yml'].map(async f=>{const x=await fetch('notify/'+f,{cache:'no-store'}).catch(()=>null),t=x?.ok?await x.text():'';
+      if(!t||t.trimStart().startsWith('<'))throw err('沒有網路，等一下再試一次');return t}));
+    let vapid=get().vapid;
+    if(!vapid){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+      vapid={pub:b64(await crypto.subtle.exportKey('raw',k.publicKey)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),jwk:await crypto.subtle.exportKey('jwk',k.privateKey)}}
+    await save('send.mjs',files[0],tok);await save('.github/workflows/notify.yml',files[1],tok);
+    const sub=await subscribe(vapid);
+    await put({tok,vapid,bad:0});await phone(sub,vapid,true);await put({ep:sub.endpoint});
+    sync();draw();
+  }
+  /* 手機和那邊對一次：還沒到時間的信都要有提醒，刪掉的信就把提醒也拿掉。失敗了下次打開再試 */
+  let busy=null,again=false;
+  function sync(){if(!on()||get().bad||!can())return;if(busy){again=true;return busy}
+    return busy=run().catch(()=>{}).finally(()=>{busy=null;if(again){again=false;sync()}})}
+  async function run(){
+    const sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription();
+    if(!sub||Notification.permission!=='granted'){await put({ep:''});draw();return}
+    if(sub.endpoint!==get().ep){await phone(sub,get().vapid,false);await put({ep:sub.endpoint})}
+    const now=Date.now(),due={...get().due};
+    for(const l of letters)if(l.due>now&&!l.reply&&!due[l.id]){const n=`${l.due}-${l.id}`,r=await api('/contents/due/'+n,{method:'PUT',body:JSON.stringify({message:'新的提醒',content:''})});
+      if(r.ok||r.status===422){due[l.id]=n;await put({due:{...due}})}}
+    for(const[id,n]of Object.entries(due)){if(letters.some(l=>l.id===id)&&Number(n.slice(0,13))>now)continue;
+      if(Number(n.slice(0,13))>now){const r=await api('/contents/due/'+n,{method:'DELETE',body:JSON.stringify({message:'信刪掉了',sha:EMPTY})});if(!r.ok&&r.status!==404)continue}
+      delete due[id];await put({due:{...due}})}
+  }
+  async function off(){
+    const sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription();await sub?.unsubscribe();
+    try{const r=await api('/contents/phone.json');if(r.ok)await api('/contents/phone.json',{method:'DELETE',body:JSON.stringify({message:'關掉通知',sha:(await r.json()).sha})})}catch{}
+    await ls.set('tt.push',null);draw();
+  }
+  function draw(){const b=$('#th-note');b.hidden=!can()&&!/iPhone|iPad/.test(navigator.userAgent);b.textContent=on()?(get().bad?'通知停了，要換一組新鑰匙':'回信通知：開著'):'回信時間到了，通知我'}
+  function open(){
+    if(!can()){openSheet(`<div class="box"><div class="panel"><h3>回信通知</h3><p class="sample">要從 iPhone 主畫面的圖示打開糰糰，才能開通知。</p></div><div class="acts"><button data-close>關閉</button></div></div>`);return}
+    if(on()&&!get().bad){openSheet(`<div class="box"><div class="panel"><h3>回信通知開著</h3><p class="sample">小樹洞可以收回信時，手機會跳通知，可能會晚到半小時左右。</p><p class="sample" id="nt-say" role="status"></p></div><div class="acts"><button data-close>關閉</button><button data-nt="test">傳一則試試</button><button class="danger" data-nt="off">不要通知了</button></div></div>`);return}
+    const ok=Notification.permission==='granted';
+    openSheet(`<div class="box"><div class="panel nt"><h3>回信時間到了，通知我</h3>
+      <p class="sample">照著做一次就好。信的內容不會傳出去，只會放提醒的時間和這支手機的通知地址。</p>
+      <ol><li><b>允許通知</b><button type="button" class="ghost" data-nt="allow"${ok?' disabled':''}>${ok?'已經允許了':'允許通知'}</button></li>
+      <li><b>開一個私人空間</b><p>都填好了，拉到最下面，按綠色的 Create repository。</p><a class="btn" href="${NEW_REPO}" target="_blank" rel="noopener">打開 GitHub</a></li>
+      <li><b>拿一組鑰匙</b><p>在 Repository access 選 Only select repositories，再選 ${REPO}。其他不用改，拉到最下面按 Generate token，然後複製那串 github_pat_ 開頭的字。</p><a class="btn" href="${NEW_KEY}" target="_blank" rel="noopener">打開 GitHub</a></li>
+      <li><b>把鑰匙貼進來</b><p>只會存在這支手機，不要傳給別人。一年後要換一組新的。</p><div class="nt-key"><input id="nt-key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="鑰匙" placeholder="github_pat_…"><button type="button" class="ghost" data-nt="paste">貼上</button></div><button type="button" class="btn" data-nt="go">完成設定</button></li></ol>
+      <p class="nt-say" id="nt-say" role="status"></p></div><div class="acts"><button data-close>關閉</button></div></div>`);
+  }
+  document.addEventListener('click',async ev=>{
+    const t=ev.target.closest?.('button');if(!t)return;if(t.id==='th-note'){open();return}
+    const k=t.dataset.nt;if(!k)return;const say=x=>{const e=$('#nt-say');if(e)e.textContent=x};
+    if(k==='allow'){const p=await Notification.requestPermission();
+      if(p==='granted'){t.textContent='已經允許了';t.disabled=true;say('')}else say('通知被關掉了。到 iPhone 的「設定」→「通知」→「糰糰日記」打開，再回來');return}
+    if(k==='paste'){try{$('#nt-key').value=(await navigator.clipboard.readText()).trim()}catch{say('沒有貼到，長按框框選「貼上」')}return}
+    if(k==='off'&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='再按一次關掉';return}
+    t.disabled=true;
+    try{
+      if(k==='go'){await setup($('#nt-key').value.trim(),say);open();say('設定好了！大概一兩分鐘內，會收到一則測試通知。')}
+      else if(k==='test'){say('正在傳…');const sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(!sub){await put({ep:''});draw();open();return}
+        await phone(sub,get().vapid,true);say('傳出去了，大概一兩分鐘內會收到。')}
+      else if(k==='off'){await off();closeSheet()}
+    }catch(e){say(e.say||'沒有成功，再試一次')}
+    t.disabled=false;
+  });
+  addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+  navigator.serviceWorker?.addEventListener('message',e=>{if(e.data==='open-tree'){closeSheet();goView('tree');scrollTo(0,0)}});
+  return{sync,draw};
+})();
 let thT=0;
 function thDraft(){clearTimeout(thT);thT=0;ls.set('tt.treeDraft',$('#th-text').value||null)}
 async function sendLetter(ev){
@@ -2156,7 +2271,7 @@ async function sendLetter(ev){
   const now=Date.now(),l={id:newId(),text,font:prefs.font||'serif',sent:now,due:now+TH_WAIT};
   const ok=await ls.set('tt.letters',letters.concat(l));
   if(!ok){ls.set('tt.letters',letters);$('#th-status').textContent='沒寄成功，再按一次試試（寫的內容還在）';btn.disabled=false;return}
-  letters=letters.concat(l);t.value='';t.blur();thDraft();
+  letters=letters.concat(l);t.value='';t.blur();thDraft();NOTE.sync();
   try{await mailAnim(l)}finally{btn.disabled=false;drawTree()}
 }
 /* 信紙折三折、滑進信封、蓋上封蠟，再飛進樹洞裡 */
@@ -2209,7 +2324,7 @@ document.addEventListener('click',ev=>{const a=ev.target.closest?.('a[data-ask]'
   else if(t.dataset.take)takeReply(t.dataset.take);
   else if(t.dataset.manual)keepReply(t.dataset.manual,$('#th-manual').value);
   else if(t.dataset.delletter){if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='再按一次刪除';return}
-    letters=letters.filter(l=>l.id!==t.dataset.delletter);ls.set('tt.letters',letters);closeSheet();drawLetters()}
+    letters=letters.filter(l=>l.id!==t.dataset.delletter);ls.set('tt.letters',letters);closeSheet();drawLetters();NOTE.sync()}
 });
 
 $('#f-date').value=today();
@@ -2537,7 +2652,7 @@ addEventListener('hashchange',route);
 {const typing=el=>!!el?.matches?.('textarea,[contenteditable]:not([contenteditable=false]),input:not([type=date],[type=file],[type=checkbox],[type=radio],[type=range],[type=color],[type=button])'),mark=()=>document.documentElement.classList.toggle('typing',typing(document.activeElement));let t;
   document.addEventListener('focusin',()=>{clearTimeout(t);mark()});
   document.addEventListener('focusout',()=>{clearTimeout(t);t=setTimeout(mark,250)})}
-renderData();drawLetters();route();
+renderData();drawLetters();route();NOTE.draw();setTimeout(NOTE.sync,4000);
 
 /* ---------- on-device storage & backup ---------- */
 function bkStatus(t){const s=$('#bkStatus');if(s)s.textContent=t}
