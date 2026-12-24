@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="tuantuan-diary">
+<meta name="apple-mobile-web-app-title" content="tuantuan">
 <meta name="theme-color" content="#fbf6ee">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -2247,7 +2247,7 @@ const NOTE=(()=>{
     const t=ev.target.closest?.('button');if(!t)return;if(t.id==='th-note'){open();return}
     const k=t.dataset.nt;if(!k)return;const say=x=>{const e=$('#nt-say');if(e)e.textContent=x};
     if(k==='allow'){const p=await Notification.requestPermission();
-      if(p==='granted'){t.textContent='已經允許了';t.disabled=true;say('')}else say('通知被關掉了。到 iPhone 的「設定」→「通知」，找到和主畫面圖示同名的 App（糰糰日記或 tuantuan-diary），打開後再回來');return}
+      if(p==='granted'){t.textContent='已經允許了';t.disabled=true;say('')}else say('通知被關掉了。到 iPhone 的「設定」→「通知」，找到和主畫面圖示同名的 App（糰糰日記或 tuantuan），打開後再回來');return}
     if(k==='paste'){try{$('#nt-key').value=(await navigator.clipboard.readText()).trim()}catch{say('沒有貼到，長按框框選「貼上」')}return}
     if(k==='off'&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='再按一次關掉';return}
     t.disabled=true;
@@ -2696,28 +2696,31 @@ async function importBackup(f){
   bkStatus('讀取中…');
   try{
     const j=JSON.parse(await f.text());if(j?.app!=='tuantuan-diary'||!j.data)throw 0;
-    for(const[k,u]of Object.entries(j.images||{}))if(typeof u==='string'&&/^data:(image|audio)\//.test(u))await KV.putImgAs(k,dataToBlob(u));
+    for(const[k,u]of Object.entries(j.images||{}))if(typeof u==='string'&&/^data:[^,]*;base64,/.test(u))await KV.putImgAs(k,dataToBlob(u));
+    const saved=[],keep=(k,v)=>saved.push(ls.set(k,v));
     const d=j.data,have=new Map(entries.map(e=>[e.id,e]));let n=0;
     for(const e of d['tt.entries']||[]){const o=have.get(e.id);if(!o||(e.updated||0)>(o.updated||0)){have.set(e.id,e);n++}}
-    entries=[...have.values()];ls.set('tt.entries',entries);
-    covers={...covers,...(d['tt.covers']||{})};ls.set('tt.covers',covers);
-    icons={...icons,...(d['tt.icons']||{})};ls.set('tt.icons',icons);
-    if(d['tt.prefs'])prefs={...d['tt.prefs'],...prefs};ls.set('tt.prefs',prefs);
-    seen=[...new Set([...seen,...(d['tt.seen']||[])])];ls.set('tt.seen',seen);
+    entries=[...have.values()];keep('tt.entries',entries);
+    covers={...covers,...(d['tt.covers']||{})};keep('tt.covers',covers);
+    icons={...icons,...(d['tt.icons']||{})};keep('tt.icons',icons);
+    if(d['tt.prefs'])prefs={...d['tt.prefs'],...prefs};keep('tt.prefs',prefs);
+    seen=[...new Set([...seen,...(d['tt.seen']||[])])];keep('tt.seen',seen);
     const hl=new Map(letters.map(l=>[l.id,l]));let nl=0;
     for(const l of d['tt.letters']||[]){const o=hl.get(l.id);if(!o||(l.reply&&!o.reply)){hl.set(l.id,l);nl++}}
-    letters=[...hl.values()].map(sooner);ls.set('tt.letters',letters);drawLetters();
+    letters=[...hl.values()].map(sooner);keep('tt.letters',letters);drawLetters();
     /* 同一週兩邊都有時，照片合在一起；同一張以比較新的那一週為準 */
     const hd=new Map(dumps.map(x=>[x.id,x]));let nd=0;
     for(const w of d['tt.dumps']||[]){const o=hd.get(w.id)||{id:w.id,photos:[]},[a,b]=(w.updated||0)>(o.updated||0)?[w,o]:[o,w],ids=new Set(a.photos.map(p=>p.id)),old=new Set(o.photos.map(p=>p.id));
       nd+=w.photos.filter(p=>!old.has(p.id)).length;hd.set(w.id,{...a,photos:[...a.photos,...b.photos.filter(p=>!ids.has(p.id))]})}
-    dumps=[...hd.values()];ls.set('tt.dumps',dumps);
+    dumps=[...hd.values()];keep('tt.dumps',dumps);
     for(const[m,x]of Object.entries(d['tt.dumpText']||{}))if((x.updated||0)>(dumpText[m]?.updated||0))dumpText={...dumpText,[m]:x};
-    ls.set('tt.dumpText',dumpText);drawDumps();
+    keep('tt.dumpText',dumpText);drawDumps();
     const hm=new Map(marks.map(x=>[x.id,x]));let nm=0;
     for(const x of d['tt.marks']||[]){const o=hm.get(x.id);if(MK[x.type]&&(!o||(x.updated||0)>(o.updated||0))){hm.set(x.id,x);nm++}}
-    marks=[...hm.values()];ls.set('tt.marks',marks);
-    setTouchIcon();drawMoods();renderData();drawIcons();bkStatus(`放回 ${n} 篇日記${nl?`、${nl} 封信`:''}${nd?`、${nd} 張 dump 照片`:''}${nm?`、${nm} 個重要的日子`:''}了`);
+    marks=[...hm.values()];keep('tt.marks',marks);
+    setTouchIcon();drawMoods();renderData();drawIcons();
+    if((await Promise.all(saved)).includes(false)){bkStatus('有些內容沒有存進手機，先不要刪掉舊的，再匯入一次試試');return}
+    bkStatus(`放回 ${n} 篇日記${nl?`、${nl} 封信`:''}${nd?`、${nd} 張 dump 照片`:''}${nm?`、${nm} 個重要的日子`:''}了`);
   }catch{bkStatus('這個檔案讀不出來，確定是 tuantuan-diary 的備份嗎？')}
 }
 document.addEventListener('click',ev=>{if(ev.target.closest?.('#bkExport'))exportBackup()});
