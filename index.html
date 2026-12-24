@@ -1306,7 +1306,6 @@ const Music=(()=>{
   SP.listen((ev,t)=>{if(!want||!SONGS[cur]?.sp)return;if(ev==='error')fail(t);else if(ev==='playing'){slow=false;const s=$('#lyr #sgStatus');if(s)s.textContent='';paint()}
     else if(ev==='lost'){slow=true;paint()}
     else if(ev==='blocked')fail('點一下就會播');else{want=false;paint()}});
-  a.addEventListener('ended',()=>{if(want)SONGS[cur]?.next?.()});
   /* 離開 App 就暫停，回來再接著播 */
   let back=false;
   addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){back=want;if(want){a.pause();if(SONGS[cur]?.sp)SP.pause();want=false;paint()}}else if(back){back=false;if(cur)start()}});
@@ -1325,7 +1324,7 @@ const Music=(()=>{
       if(x.sp){if(k!==cur){if(!SONGS[cur]?.sp||!want)stop();cur=k}return start()}
       if(SONGS[cur]?.sp)SP.pause(true);
       const u=x.lid?KV.urls[x.lid]:SONGS[k].url;
-      if(k!==cur){cur=k;again='';if(!u){want=true;return fail()}a.src=u;a.loop=!x.next}
+      if(k!==cur){cur=k;again='';if(!u){want=true;return fail()}a.src=u}
       start()},
     toggle(k){if(on(k))return stop();if(SONGS[k]?.sp){SP.push(SONGS[k].sp);SP.wake()}this.play(SONGS[k])},
     /* 打開本子的那一下先播一小段無聲的，讓之後翻頁時可以自動換歌 */
@@ -2105,23 +2104,26 @@ function warmTree(){
   return treeWarm=Promise.allSettled([...document.querySelectorAll('#v-tree img'),...treeImgs].map(i=>i.decode()).concat(fonts)).then(()=>{treeReady=true;new Image().src='img/blue.webp'});
 }
 if(document.readyState==='complete')setTimeout(warmTree,600);else addEventListener('load',()=>setTimeout(warmTree,600));
-/* 寫信時的背景音樂：每天隨機一首，放完接下一首。全部輪過一遍才會重複，和歌曲共用同一個播放器 */
-const TUNES=[['rain','雨夜慢拍'],['slow','走慢一點'],['waltz','雨裡的圓舞曲'],['cat','巷口的貓'],['bus','末班公車'],['sea','海邊寫給你'],['cocoa','冬天的熱可可'],['lamp','窗邊的燈']].map(([id,name])=>({id,name,url:`music/${id}.mp3`,next:()=>nextTune()}));
+/* 寫信時的背景音樂：每天隨機一首，當天一直循環，按「換一首」才會換。全部輪過一遍才會重複，和歌曲共用同一個播放器 */
+const TUNES=[['rain','雨夜慢拍'],['slow','走慢一點'],['waltz','雨裡的圓舞曲'],['cat','巷口的貓'],['bus','末班公車'],['sea','海邊寫給你'],['cocoa','冬天的熱可可'],['lamp','窗邊的燈']].map(([id,name])=>({id,name,url:`music/${id}.mp3`}));
 TUNES.forEach(x=>{SONGS[songKey(x)]=x});
 /* 用日期算順序，同一天每次打開都一樣，前後兩天也不會同一首 */
 const mix=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return(n^n>>>16)>>>0};
 const tuneOrder=c=>TUNES.map(x=>[mix(hash(x.id)+c*7919),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 function tuneOf(n){const k=TUNES.length,c=Math.floor(n/k),l=tuneOrder(c);if(l[0]===tuneOrder(c-1)[k-1])[l[0],l[1]]=[l[1],l[0]];return l[n-c*k]}
-let tuneDay='',tuneAt=0;
-const tuneNow=()=>{if(tuneDay!==today()){tuneDay=today();tuneAt=Math.round(parse(tuneDay)/DAY)}return tuneOf(tuneAt)};
+/* 換一首的順序：今天的、其他的，明天的排最後，八首都聽過才會重複 */
+function tuneList(n){const l=[tuneOf(n)],t=tuneOf(n+1);for(let i=n+2;l.length<TUNES.length-1;i++){const x=tuneOf(i);if(x!==t&&!l.includes(x))l.push(x)}return l.concat(t)}
+/* 換過的歌記到當天結束，關掉 App 再開也還是那一首 */
+const tunePick=()=>prefs.treePick?.d===today()?prefs.treePick.n:0;
+const tuneNow=()=>tuneList(Math.round(parse(today())/DAY))[tunePick()%TUNES.length];
 function drawTune(){const x=tuneNow(),k=songKey(x),on=Music.on(k);
   setHTML($('#th-music'),`<button type="button" class="sg" id="th-tune" data-sg="${k}" aria-label="背景音樂：${x.name}"><i aria-hidden="true"><b></b><b></b><b></b></i><span>${x.name}</span></button><button type="button" class="ghost" id="th-next">換一首</button>`);
   const b=$('#th-tune');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
-function nextTune(){tuneNow();tuneAt++;drawTune();Music.play(tuneNow())}
-const keepTune=on=>{prefs={...prefs,treeMusic:on};saveCfg('cfg-prefs',prefs)};
+function nextTune(){keepTune(true,{d:today(),n:tunePick()+1});drawTune();Music.play(tuneNow())}
+const keepTune=(on,treePick=prefs.treePick)=>{prefs={...prefs,treeMusic:on,treePick};saveCfg('cfg-prefs',prefs)};
 /* 開關由歌曲共用的點擊處理，這裡只記住下次要不要接著放 */
 $('#th-music').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
-  if(b.id==='th-next'){keepTune(true);nextTune()}else keepTune(!Music.on(b.dataset.sg))});
+  if(b.id==='th-next')nextTune();else keepTune(!Music.on(b.dataset.sg))});
 function drawTree(){
   const warm=warmTree(),sec=$('#v-tree');
   if(!treeReady){sec.classList.add('th-wait');Promise.race([warm,new Promise(r=>setTimeout(r,1200))]).then(()=>sec.classList.remove('th-wait'))}
