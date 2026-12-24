@@ -1,6 +1,6 @@
 {
-  "name": "糰糰日記",
-  "short_name": "糰糰日記",
+  "name": "tuantuan-diary",
+  "short_name": "tuantuan-diary",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",

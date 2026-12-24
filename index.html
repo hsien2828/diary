@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>糰糰日記</title>
+<title>tuantuan-diary</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="糰糰日記">
+<meta name="apple-mobile-web-app-title" content="tuantuan-diary">
 <meta name="theme-color" content="#fbf6ee">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -34,6 +34,7 @@ h1,h2,h3{line-height:1.15;margin:0;font-weight:600}
 .logo img,.logo svg{width:100%;height:100%;object-fit:cover}
 .top b{font-size:20px;font-weight:600;letter-spacing:.04em;white-space:nowrap}
 @media(max-width:440px){.top .scr{display:none}}
+@media(max-width:374px){.top b{font-size:15px;letter-spacing:0}}
 .top .scr{color:var(--gold);font-size:14px;margin-inline-start:4px}
 .pill{margin-inline-start:auto;border:1px solid var(--line);padding:4px 14px;border-radius:999px;font-size:14px;white-space:nowrap}
 .gear{width:44px;border:1px solid var(--line);display:grid;place-items:center}
@@ -743,8 +744,8 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .dp-tag span{border:1px solid #1a1715;border-radius:999px;padding:3px 14px}
 .dp-tag b{font-weight:400;letter-spacing:.3em}
 /* ---------- 開啟動畫 ---------- */
-/* 只放「糰日記」和「my little days」幾個字的小字型，第一格畫面就有正確的字 */
-@font-face{font-family:"splash-zh";font-weight:600;src:url(data:font/woff2;base64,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) format("woff2")}
+/* 只放「tuantuan-diary」和「my little days」幾個字的小字型，第一格畫面就有正確的字 */
+@font-face{font-family:"splash-name";font-weight:600;src:url(data:font/woff2;base64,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) format("woff2")}
 @font-face{font-family:"splash-en";font-style:italic;src:url(data:font/woff2;base64,d09GMgABAAAAABI4ABQAAAAAHHQAABHQAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGUYaeBuEbBx2P0hWQVJgBmA/U1RBVIIeJxYAZC8uEQgKjDCJYQsaADCScAE2AiQDMAQgBYhmByAbrhlRlJNaD2QaKQvn7+fD07b//7UnaGkJBRxQUTExknsQb2SejBct1/uif0XciDjRNnJgqBphEGboPeunUJLCSbX2sV1AXeJAtics4ctu74F/dv3v90vtnry5KRD+gouRNbbG/b3/7m5eTohfiVgldYCuQgOyInKtq+34ToWUYGSFNfG/oTPvc0K7nQsxRyn5GSIZ7tFAACheeBwMmBtuuuMBtD3/rROH0Lb3xO6DaDv07KkjaIMMb0sTUNBAkf6XEOlxUPtf2H30xNHDR0BAwwgEB6iUXkWKcAco90sDerQAGy9H+GwahYawU5fYLAuWsKxKUMnMDTMHvacbEz6RKpWFan2HYRUqjc7sLryNt0XjPObNHjjYEezincdUSxLjqQd3nzhS1GRjKhgoi6Ij5XN+BSgyghsAiiK82LsS/SVIREqTFawj1clFqU5OG5cin0p18v6si0DeLHwZleS/NtNU+i/mTRwtRv5OqpO/wPF/JAnkd1wM+ZUkkp/4F+G/i5Kvwx+DHMvOlOYckwRyYNVHqpMXSn4He/gv1k3IU3bNyR+JLix5BPftcge/puQm9zqaF5EEMl+MNmSWEVsLMdXHtWEXG6FcJGonTkdK5xiSlVOQJoNrcaDMrCghaZ2KcpgHs3NqqgQ1cBpScEpzZGTkGI1MUtwvLgMDGnIowEIWx41KMF4uCwYU5JCBBhtnPe7BUy7gpmU6xtPQocdu5GC5/r4HOFgeuO92DpbI0342EtN07KGjzx/6spmCMg4lxOPKQBcAM92MhoZAJldQtIphlZSZAxNqgpA0rN+8GAFcqW5xsOy/MB9fSNy0dVdkz9uN58YM+U/yG2AB6mfUI1Iet8/uAbeRpzBKnADFsDTDsFSiVZ9xm/QfOnTDwt0Ig8O3GE3zPwG6QG7gQP78BDcsU38mAge6AEEBmjsNHEeljh47+W3y/Ff4xt59p8hJkP2nnj1EHgSFGK7iS7yL/8M/4c/wW/gRvo0jeA4P4TbswhA8DbSKPFhMdTuYIl8nv1FDvV6BC0FOILDqdXwPgSNPfBl6HQeyHscAGoiEo9VrOh7pykzwMGtDyaFuSdHrIGD1OgAQ5gfA0CsPQMztSgxlOUFXtTspHFbBVl0kmecKABlEdpzk6C5uCDJBLjgIjoIz4GIk6Q5yuh4Bp++i/0JfqS/Xl+iL9K/1zyNvk74SOZGvHWoRFI6EjRbeKb2Yks1KQmoAp+r1gG1JRBWj+iWIDACI55pr7otk7tYlkIAfkAiIej2ZTCZbSC0VNlJEwVLY7qdjLhL4MHyACR2CU5gUJIXCJMdphroIN3U6nQ7WDrZie+qGIE3PgGUDjoMbo7B2WeeDQRM4DmuaCDeLi8XiZHGMWUJBAbjxGtau21g1bKzEaYa6CDd11lFtI+bZFFo6Knr9h9/5WGGoUIoTMlBj8VK1MOW33c7Og8DaVXCjA8djFTqdjnCzCdKs8MDmauNSq4KRkQU1KpPN3iSh7bjDFEgzlJ7FwnGkGqtH4nyNnVytM7FKjqyOE9HFYkFsBW4YJ0p+W/xPSyzgSgI8noVUaygQCAzqcG65VF1cfnjMgZV9K9DYDCwep1lqk7ytl/eDxbm/roW1y+2Em237msbaCDenxTsZHJW/qoE0TRJnqzd1kGYE3Gjd2zhaCm7geLKBGsCG8aKETNeq4aJV1Q9Xz33GasYkxc2wdtDMCkCE+uFxm+Z3Dt3vUw26u5tz/N9PAVqAOxZ0TExYFrSMWLZsLKirdnbiq6qKIE2DrXm3DtY2dhqVbm9vy+HEqlJVVWm1qqpUBQ4f2Htg/6Gyz8vARQSt77Z2NT/smRUZFmtnIaLUzAU5/CXhhB3gXTD3EUXa2sNSId1zf1UvySQiOtxhWPCPgo0GO5C93XIn0IhM5zA69BHEDyg/ZavGwTkEfXDfztnkgCojPCzW1oq3vPDrS4vbAmHbYSJxzK1J4aSSCv/85oUZRIqMjnaYEzMksDwNU9o9s/2o7wxN2eTUfyHWWUWHPmIIAp6esg3AwSBi42NhHuWptDoRkJjm4uroYYst+isv7E1B3VLFR1QOnjLZpxha7+pvlOgcfNzJ0CxzIvPPI18agwAz2D3Nw4F5jqpsdF70j3cOo0Mf0Xm/vLuValFtKmQU54hWMIwkEq+gmAAcR8SIHA7bG3C0mpubbX+Gpmx2qj8f7RJGh7+BOJTNrFD6S+BDe6suk5+nKhudF9FLRMWTat6BV/O0t77+siAEJXL5rl42J8wovLC94cZGBj+ZsNIcxHJtNf/Aq68QtJ7PvXHMuiOxlC3hc3m/fZhhTiEE7w0yNjT8yQStSLAd9L1Ch4bogl/enUoNmAaPEYvAYZUyHBH5+3J8M3/lM03IryVoctut88cNLK77mzoqfhRmqFQsbsFZ8feZRMS13djgq/btXV/Lraw8Q0yAffPZezCpsbaKzN09IGJgsH1akNqt0CVb5xJGh79hsNYNAk6p1O+A7AcjR9RtTijyTp+m76MlFZ/krbBjuqyjjYIlocuMgzEsrjObX/6d3thv6j1Otz/m7nr3ZdVNxff+6X/enVM9pXlBsfCDf/pLZcs//MPR9dBkh+mvex++S/Ywex9zJ6MFJQMLQA9gQCoRL3UNBAABBWAIbRlGX6gD/XidPEReoUzU47SV/iM6wfw28+fzeBuLt8OweruaqzMYDfpR5q3z0k9Jjx/rWqZoNRrtbMrSj2my1yzBgr3EIorhpUVEwksf+Bl+3qIk2Oe2WSwWa5urZ9A/MjI+NxcMDNgNulZ3X19fh8fd4emzFLYNPY8uBAKBYGh+eGp+7K6bbwiFQqGbbh6fueUm+o4HMR+eJoTI9TbO4+E4ztvX7R7w+XxtlFCqQKlgGIaw+g8/PJ0mhGjaHR7OZnJafWNui1Eje5EV9eqdGlkKB2m5XE6qmWtb65vXtrLlaj6VzJeLFVEUC5VyqZBJJDM1qrq9vb0tVBuNcjEbTabS6XQ8urW2dvZirEwQDwcJoWi6XkwneJ4v7JBypdlsNhtSLRkvVjKZTC6TEMUGCCHN7ey1HEWlk7H4eiSdSOdyuVSiKJAdsrRIQYPfAsHvAAgOdNnNZrPN1TXonwnMzt188w1zI53tNofb29vb2+5yOtx9ukJF77s/ODU1FZjpGRrsn3B2tk/tCkxPT88Eg/IBf2j+pruxEA4QAkphdLrdHMc5TC2dXp/P1y4Tq9siGBlTRk9j6h72u62DGlmloUfTadSq2Pc/RpCmGZZlqZ1SKh7P5JIiGrlSQ6Zim2KtVssU8vl8ZiuZqrL5YqlUKpeq1YJYVSryma1oNBpdX12WX7z02VdraSTCQUJIs17JpXie5+OxhJBrNpuUxqiVCslMKZPJZNO8KDZACMGOWMkpqLjR2K5hmPVIOlFeRWwvDYsoPIEn/tkDIz1tJpOpvWdkdO6GG24ITnQ73F2DY2NjM1P+/h6v1zs2Ou4fmQgthHZN4aawjxCZWm12dnAcZ7cZtQazqdXU2uZqs1qtxha5TMEwjEylY2lCkaWBRLooCIK4U0kn4vF4qlARhEopn8/X6rVKMZ/PC/lEPJFc34zySWyFfYTU0ysRnud5vljdrhO5vFQR6lRDkiSxuHWZz2azuVy2Wq1LZKkAuB8PNPaq1bXt9ctb9O5OzuFwOLu8Fkt3z8DQcJvabjEajTZ3V09PTydcYW3v+E03+nWKdpfL3xnRrfXNFyZNQohFEGpVkabpMGkKS73NZmOnIbaoK4VcPkTfQppPxq5spCpio5kpCIJQrVZyuVwWqbBXrJayxW0U+GQ0nk5ncrlcLlHcbhBCGp999sFb77z77rsfffbJZ0t8EcJCY4fP2g14fe9NGC1Npm5zOdrb29u5LpOpq7u3D91hMyHGjr6RcZms2Tyz+rQbWpTYSYlvuKNcazabOw19i1ohs1ma9UKxWCxmU8lkbHkzkYcYdhIilgqZzNSARRUHUyKxVCprqUyN0Gg4+J+8//ssnMqiVxtgaPN0d3U4r+vxePv7+7s77C6v1zs32aE1dU5OTo6NXXf9wq7A9w89+uijjz16X/9ad948Px8KBB61PxiaCt67Oxm8Z8/BA/tutv/YkaeeOnLsG9/FnnBYNVjevZXqNtOiuzZzSqPRigIGpqbRWFzcA+rY+mYkqZJTIMTs8Y4Pmo0mu/lwPxTU6jX1Sp1K7WzTyvPfW0E3GnOChG7WTs93WilXhKq4uXHh8tra2vLqyno0FotFl8+e/vLzzz//6vSZs+cuXfnqwunTpz/9+OOPPvnkkw8//uiDjz7+6CP7h++88forL7/88quvvfb622+//dabr7z6f//0n299hrfDYVU4H5BIQq35YvDMckUUBEHYFnd4PhZvgA+WSBUqolBrghCJEktZoVRvbJ8XM8SdePzwhtl8NJHJZHPyiMg0PnwX3/37BxytaoZhWY3Z4bCw6u6hfm9nZ6fJZtBoNBq9zdE9NDw4MjzQ293dG/C7bB6Hw9Hh6PCNjY31uzEYniUEjEqt1WpJU1cHwyiUMtpg1BotbS6Ph+M4m8Vl0+v1Bnurt8vtbne7HQ6Os+uULE2WAgWxUROrFaFULNYK+W2pVi6Xy8vJfLlSqZQyscjG2uraRiQSj21di0Y24hsbG8krpy9sbm5uJVEOzxKyUym0Ww8skkw2m82WqgKjkOqVfC6b5Hk+mfuTOZVCjq/3r1QsFzI1iZLqDVQAbsEt9R6tHqNyHXpdT6uxQGur2u31cB2vyNPn6+0dvG7MPwx/mDN7vG53u8tBiMY1NDOh7OlpN5t0Kia5F63DKpfIkmc7t7Jy5tLK8ta1VDJ6Jp0kG8srD3Px/NlzZ79896PzG7gQXuxIphOJOLsgGnWhUKnXVzdTfAep9WKT8OCv8DctBoImdqdarcs1Laz0+gML0z6PxzM0OBYI3XjD7MTkdCA0HwzsmvaPj41PzQVn+t1un9+r0er0ZotZr2tpsRAtqctM7i63q91usw3irnCQYSiqybIszUCvp0lzp9Gki7Lehfsemu5oa2uzGm3GVrbabFJqq8NEbwsSy1zIDdzg87icTqfR2q5xchxndw7OTTgpUVwaily7cv7c+a+++OS9////aPT8y3/6m/95OZ3J5Qu52Ory8vL58+e/uHTl6srqRuRafPl/fzIvHXO99E+nU+kknyqUykK5UJZq8WQqEYtGYzwfX0EkHMxktrZWL126dOnCxStXLn312l//zl9dLhcK24yunozFYlvR6NVUulgRajsSUi//5q/+6WKGr848d6+XFkUxV0xpojzPp2luyKsppFJLWLzHuUQYrvBLYaTCLz2CXo8hsqnPL//p07pARUHTvByKlZE3Ntdc/c/f/VvpTyQ9fV8WKMhkYpF54bD4qPQnUoT24qgL0gfoP5uGWsSjSAKUCu2UBk7y++gifgwQK6ZxAwyQfTCSWzFMVqQ/0WVencx+BAx61BYelklko5M89yhbxDzAj/+Q2rWKCByUJ6KgoSwRjQC5GjHwkf+IWLxA7ohk8BLvcC3GUZxPrLDBrgl50N1y5EmM4+8oeh42/Cp6ATL8BLvlxWgPFPg29soJ7JMD2C/P4YA8hoNyHw7JbTgsCzgiszgqozgmPhwXD05IW3QSGmj91+XNgfuwG3vxNRzCsziBh19uNOzFPnWxSYzgGE5hHNOzbmOYLBndjCHjlkb8MWRKJg0xZFT8ZsMZaXa8W77MfjyPZ3EIHE5iP76N3bgfR/E1nMDzK79bLr4fezCOW0lTaeo9DRZji27kfi2WPyXXnsUwhnESzztShJMY8tZwCEPyZzuBvRjG3bgJd/jefVDxIa1a389RHAGHcQxhBCMYxxz2Jf6UVPJfV87PoYpYfRJzOIxncVBoitH3YDe+id0YxUSYxEQodvez2JVT6ml37nszz2dGCDdgAXdjrhCbrbbZG/+Rn3JSzyWDG35UxVg+hBdwFM9ZXOxbOIlT2I3DOMmRR6ohnMCxCZ/V+xfknnpDw28MOPSSzRxxyOr6hzGMPgyAwzewH6ewT2noeZJbydcd8aaqjhFjzl14Fod5NONshZnC2TH0Ym8xqQxIX4qt9QE=) format("woff2")}
 #splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;transition:opacity .38s ease}
 #splash.sp-out{opacity:0;pointer-events:none}
@@ -768,7 +769,7 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 #splash.sp-go .sp-ear.r{animation-name:sp-ear-r}
 #splash .sp-name{position:absolute;left:-40px;right:-40px;top:258px;text-align:center;opacity:0}
 #splash.sp-go .sp-name{opacity:1;animation:sp-rise .6s ease-out .55s backwards}
-#splash .sp-name b{display:block;font:600 27px/1.3 "splash-zh","Songti TC",serif;letter-spacing:.14em;text-indent:.14em}
+#splash .sp-name b{display:block;font:600 27px/1.3 "splash-name",Georgia,serif;letter-spacing:.02em}
 #splash .sp-name i{display:block;font:italic 400 16px/1.5 "splash-en",Georgia,serif;color:var(--gold)}
 @keyframes sp-pop{from{transform:translateY(112px)}}
 @keyframes sp-squash{0%{transform:none}35%{transform:scale(1.03,.965)}70%{transform:scale(.99,1.012)}}
@@ -790,7 +791,7 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 <ellipse cx="80" cy="74" rx="37" ry="23" fill="#fffaf0" stroke="#b08d57" stroke-width="1.4"/><ellipse cx="80" cy="74" rx="33" ry="19.5" fill="none" stroke="#b08d57" stroke-width=".7"/><path d="M80 84s-9.5-5.7-9.5-11.400a5 5 0 0 1 9.5-2.2 5 5 0 0 1 9.5 2.200C89.5 78.3 80 84 80 84z" fill="#b5636f"/>
 <path d="M158 88h-30a11 11 0 0 0 0 22h30z" fill="#a9525e" stroke="#5d252f" stroke-opacity=".5"/><circle cx="130" cy="99" r="6" fill="#fffaf0" stroke="#d9cbb3"/><circle cx="128.3" cy="97.2" r="1.8" fill="#fff"/>
 <g class="sp-paw" fill="#fff" stroke="#6b6470" stroke-width="1.9"><ellipse cx="50" cy="4" rx="12" ry="9"/><ellipse cx="110" cy="4" rx="12" ry="9"/><path d="M46.5 6v4M53.5 6v4M106.5 6v4M113.5 6v4" stroke-width="1.5" stroke-linecap="round"/></g></svg>
-<div class="sp-name"><b>糰糰日記</b><i>my little days</i></div>
+<div class="sp-name"><b>tuantuan-diary</b><i>my little days</i></div>
 </div></div>
 <script>
 /* 開啟動畫：最少演完一次，等日記和字型都準備好才淡出；不管發生什麼事，最多 6 秒一定會消失。
@@ -821,7 +822,7 @@ window.Splash=(()=>{
 })();
 </script>
 <header class="top">
-  <span class="logo" id="logo"></span><b>糰糰日記</b><span class="scr">my little days</span>
+  <span class="logo" id="logo"></span><b>tuantuan-diary</b><span class="scr">my little days</span>
   <span class="pill" id="streak">連續 0 天</span>
   <button class="gear" id="openIcons" aria-label="我的圖示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 </header>
@@ -1154,7 +1155,7 @@ const SP=(()=>{
       if(r.status===401&&!i){put({at:''});continue}
       if(r.status>=500&&i<2){await nap(500*(i+1));continue}
       const why=(await r.json().catch(()=>null))?.error?.message||'';log(`錯誤 ${path.split('?')[0].replace(/tracks\/.*/,'tracks')} ${r.status} ${why}`);
-      throw err(r.status===401?'Spotify 的連線過期了，請重新連接':r.status===403&&!/restriction/i.test(why)?'Spotify 不讓這個帳號播放，請確認是 Premium，而且是登記糰糰的那個帳號':r.status===429?'Spotify 說問太多次了，等一下再試':r.status===404?'和 Spotify 的連線斷了，點一下重新連':`Spotify 暫時出錯，點一下再試（${r.status}）`,r.status)}};
+      throw err(r.status===401?'Spotify 的連線過期了，請重新連接':r.status===403&&!/restriction/i.test(why)?'Spotify 不讓這個帳號播放，請確認是 Premium，而且是登記這個 App 的那個帳號':r.status===429?'Spotify 說問太多次了，等一下再試':r.status===404?'和 Spotify 的連線斷了，點一下重新連':`Spotify 暫時出錯，點一下再試（${r.status}）`,r.status)}};
   /* 播放程式要先載好，點下去的那一刻才來得及叫醒它 */
   const load=()=>sdk||=new Promise((ok,no)=>{
     if(window.Spotify)return ok();window.onSpotifyWebPlaybackSDKReady=ok;
@@ -1168,7 +1169,7 @@ const SP=(()=>{
   const mine=x=>{const t=x?.track_window?.current_track;return!t||[t.uri,t.linked_from?.uri].includes(loaded)||t.uri===alias};let alias='';
   const make=()=>{
     if(pl)return;let ok,no;const wait=()=>{ready=new Promise((a,b)=>{ok=a;no=b});ready.catch(()=>{})};wait();
-    const p=pl=new Spotify.Player({name:'糰糰日記',volume:1,enableMediaSession:true,getOAuthToken:cb=>token().then(cb,()=>{})});p._wait=wait;
+    const p=pl=new Spotify.Player({name:'tuantuan-diary',volume:1,enableMediaSession:true,getOAuthToken:cb=>token().then(cb,()=>{})});p._wait=wait;
     const dead=t=>e=>{if(pl!==p)return;log('播放器停了：'+t+' '+(e?.message||''));no(err(t));drop();tell('error',t)};
     log('連線中 '+VER);p.addListener('ready',x=>{if(pl!==p)return;dev=x.device_id;since=Date.now();log('連上了 '+String(dev).slice(-4));ok();if(live&&again){const r=again;me.play(r.uri,r.clip).catch(e=>tell('error',e.say))}});
     /* 網路晃一下就會斷線。先留著同一個播放器重連，iPhone 才不用再點一次；真的接不回來才換新的 */
@@ -1279,7 +1280,7 @@ const Music=(()=>{
     if(faceOf===u)return;const i=new Image();i.src=u;await i.decode();const c=document.createElement('canvas'),g=c.getContext('2d'),m=Math.min(i.naturalWidth,i.naturalHeight);c.width=c.height=256;
     g.fillStyle='#fffdf8';g.fillRect(0,0,256,256);g.drawImage(i,(i.naturalWidth-m)/2,(i.naturalHeight-m)/2,m,m,0,0,256,256);face=c.toDataURL('image/png');faceOf=u};
   const island=x=>{if(!('mediaSession' in navigator&&window.MediaMetadata))return;
-    const put=()=>{if(want&&SONGS[cur]===x)navigator.mediaSession.metadata=new MediaMetadata({title:x.name,artist:x.artist||'糰糰日記',artwork:face?[{src:face,sizes:'256x256',type:'image/png'}]:[]})};
+    const put=()=>{if(want&&SONGS[cur]===x)navigator.mediaSession.metadata=new MediaMetadata({title:x.name,artist:x.artist||'tuantuan-diary',artwork:face?[{src:face,sizes:'256x256',type:'image/png'}]:[]})};
     put();drawFace().then(put,()=>{})};
   const start=()=>{const k=cur;want=true;island(SONGS[k]);document.querySelectorAll('.sg').forEach(b=>{Lyric.off(b);if(b.dataset.sg===k&&SONGS[k])b.lastElementChild.textContent=SONGS[k].name+(SONGS[k].artist?' · '+SONGS[k].artist:'')});const x=SONGS[k];if(x?.sp){slow=true;SP.play(x.sp,x.clip).then(paint,e=>{if(k===cur&&want)fail(e.say)});return paint()}
     slow=false;a.play().then(paint,e=>{if(k===cur&&e.name==='NotAllowedError'){want=false;paint()}});paint()};
@@ -1538,7 +1539,7 @@ async function spotifyBack(){
   history.replaceState(null,'',location.pathname+'#write');route();
   if(!code){openSpotify('你剛剛沒有同意連接，想連的話再按一次');return true}
   /* 主畫面的 App 和 Safari 的資料是分開的：如果回到了 Safari，就請使用者把碼帶回 App */
-  if(!SP.pending()){openSheet(`<div class="box"><div class="panel sg-sp"><h3>快好了</h3><p>複製這個連接碼，回到主畫面的糰糰，在「連接 Spotify」那一頁貼上。</p><code id="spBack">${esc(code+'.'+state)}</code><div class="acts"><button type="button" class="btn" data-spcopy="1">複製連接碼</button></div></div></div>`);return true}
+  if(!SP.pending()){openSheet(`<div class="box"><div class="panel sg-sp"><h3>快好了</h3><p>複製這個連接碼，回到主畫面的 tuantuan-diary，在「連接 Spotify」那一頁貼上。</p><code id="spBack">${esc(code+'.'+state)}</code><div class="acts"><button type="button" class="btn" data-spcopy="1">複製連接碼</button></div></div></div>`);return true}
   await spotifyFinish(code,state);return true;
 }
 async function spotifyFinish(code,state){
@@ -2124,8 +2125,8 @@ function showLetter(id,err=''){
     :isDue(l)?`<div class="th-get"><b>${l.asked?'回信在 Claude 那邊':'可以收回信了'}</b>
       <a class="btn" href="${MAILBOX}" target="_blank" rel="noopener" data-ask="${esc(id)}">到 Claude 收回信</a>
       <p role="status">${err?esc(err):'信會先幫你複製好，再打開 Claude。在那邊點兩下框框，選「貼上」，就會開始寫回信。'}</p>
-      <button type="button" class="ghost" data-take="${esc(id)}">把回信收進糰糰</button>
-      <p>想把回信留在糰糰，在 Claude 按「複製回信」，回來再按這裡。</p>
+      <button type="button" class="ghost" data-take="${esc(id)}">把回信收進 tuantuan-diary</button>
+      <p>想把回信留在 tuantuan-diary，在 Claude 按「複製回信」，回來再按這裡。</p>
       <div id="th-paste" hidden><textarea id="th-manual" aria-label="貼上回信" placeholder="長按這裡，貼上回信"></textarea><button type="button" class="btn" data-manual="${esc(id)}">放進信封</button></div></div>`
     :say(`信已經寄到了，${whenText(l.due)} 之後回來收回信`);
   openSheet(`<div class="box">${top}${mine}${ok?paper('給你的回信',thDate(l.replied||l.due),l.reply,'小樹洞',l.font):''}<div class="acts"><button data-close>關閉</button><button class="danger" data-delletter="${esc(l.id)}">刪除</button></div></div>`);
@@ -2150,7 +2151,7 @@ async function keepReply(id,text){
 }
 async function takeReply(id){
   let t=null;try{t=(await navigator.clipboard.readText()).trim()}catch{}
-  if(t&&t.startsWith('【小樹洞 ')){showLetter(id,'現在複製的是你的信。先到 Claude 按「複製回信」，再回來按「把回信收進糰糰」');return}
+  if(t&&t.startsWith('【小樹洞 ')){showLetter(id,'現在複製的是你的信。先到 Claude 按「複製回信」，再回來按「把回信收進 tuantuan-diary」');return}
   if(t&&/[—–-]\s*小樹洞$/.test(t)){keepReply(id,t);return}
   /* 讀不到，或剪貼板裡不像回信：讓人自己確認再放進去 */
   showLetter(id,t?'剪貼板裡的字不太像回信，看一下對不對':'讀不到剪貼板，把回信貼在下面');
@@ -2162,8 +2163,8 @@ async function takeReply(id){
    tt.push 只存在這支手機、不放進備份：{tok 鑰匙, vapid 簽名用的鑰匙, ep 通知地址, due:{信的編號:檔名}, bad 鑰匙失效} */
 const NOTE=(()=>{
   const OWNER='hsien2828',REPO='tuantuan-notify',EMPTY='e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
-  const NEW_REPO=`https://github.com/new?owner=${OWNER}&name=${REPO}&visibility=private&description=${encodeURIComponent('糰糰日記的回信提醒，只放時間')}`;
-  const NEW_KEY=`https://github.com/settings/personal-access-tokens/new?name=${REPO}&description=${encodeURIComponent('糰糰日記的回信通知')}&target_name=${OWNER}&expires_in=365&contents=write&workflows=write`;
+  const NEW_REPO=`https://github.com/new?owner=${OWNER}&name=${REPO}&visibility=private&description=${encodeURIComponent('tuantuan-diary 的回信提醒，只放時間')}`;
+  const NEW_KEY=`https://github.com/settings/personal-access-tokens/new?name=${REPO}&description=${encodeURIComponent('tuantuan-diary 的回信通知')}&target_name=${OWNER}&expires_in=365&contents=write&workflows=write`;
   const get=()=>ls.get('tt.push',null)||{},put=x=>ls.set('tt.push',{...get(),...x});
   const err=t=>Object.assign(new Error(t),{say:t}),wait=ms=>new Promise(r=>setTimeout(r,ms));
   const can=()=>'PushManager'in window&&'Notification'in window&&'serviceWorker'in navigator;
@@ -2231,7 +2232,7 @@ const NOTE=(()=>{
   }
   function draw(){const b=$('#th-note');b.hidden=!can()&&!/iPhone|iPad/.test(navigator.userAgent);b.textContent=on()?(get().bad?'通知停了，要換一組新鑰匙':'回信通知：開著'):'回信時間到了，通知我'}
   function open(){
-    if(!can()){openSheet(`<div class="box"><div class="panel"><h3>回信通知</h3><p class="sample">要從 iPhone 主畫面的圖示打開糰糰，才能開通知。</p></div><div class="acts"><button data-close>關閉</button></div></div>`);return}
+    if(!can()){openSheet(`<div class="box"><div class="panel"><h3>回信通知</h3><p class="sample">要從 iPhone 主畫面的圖示打開 tuantuan-diary，才能開通知。</p></div><div class="acts"><button data-close>關閉</button></div></div>`);return}
     if(on()&&!get().bad){openSheet(`<div class="box"><div class="panel"><h3>回信通知開著</h3><p class="sample">小樹洞可以收回信時，手機會跳通知，可能會晚到半小時左右。</p><p class="sample" id="nt-say" role="status"></p></div><div class="acts"><button data-close>關閉</button><button data-nt="test">傳一則試試</button><button class="danger" data-nt="off">不要通知了</button></div></div>`);return}
     const ok=Notification.permission==='granted';
     openSheet(`<div class="box"><div class="panel nt"><h3>回信時間到了，通知我</h3>
@@ -2246,7 +2247,7 @@ const NOTE=(()=>{
     const t=ev.target.closest?.('button');if(!t)return;if(t.id==='th-note'){open();return}
     const k=t.dataset.nt;if(!k)return;const say=x=>{const e=$('#nt-say');if(e)e.textContent=x};
     if(k==='allow'){const p=await Notification.requestPermission();
-      if(p==='granted'){t.textContent='已經允許了';t.disabled=true;say('')}else say('通知被關掉了。到 iPhone 的「設定」→「通知」→「糰糰日記」打開，再回來');return}
+      if(p==='granted'){t.textContent='已經允許了';t.disabled=true;say('')}else say('通知被關掉了。到 iPhone 的「設定」→「通知」，找到和主畫面圖示同名的 App（糰糰日記或 tuantuan-diary），打開後再回來');return}
     if(k==='paste'){try{$('#nt-key').value=(await navigator.clipboard.readText()).trim()}catch{say('沒有貼到，長按框框選「貼上」')}return}
     if(k==='off'&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='再按一次關掉';return}
     t.disabled=true;
@@ -2371,7 +2372,7 @@ function drawDp(){
   if(s.mode==='week'){
     const ps=dumpPics(s.week);
     z.innerHTML=`<div class="dp-top"><div><h2>這一週的 dump</h2><small>${weekName(s.week)}</small></div>${ps.length?'<button type="button" data-dp="playweek">▶ 播放</button>':''}<button type="button" data-dp="back">完成</button></div>
-    <div class="dp-sc"><p class="dp-tip">${ps.length?'點照片可以加留言、換順序或拿掉':'從相簿一次多選一些也沒關係，糰糰會看拍照日期，只留這一週的給你挑'}</p><div class="dp-grid">${ps.map(p=>`<button type="button" data-dp="photo" data-id="${esc(p.id)}" aria-label="編輯這張照片"><img src="${esc(photoUrl(p.photo))}" alt="">${p.notes?.length?`<em>${esc(p.notes[0])}</em>`:''}</button>`).join('')}${ps.length<DUMP_MAX?`<label><input type="file" id="dp-file" accept="image/*" multiple><b>＋</b>挑照片</label>`:''}</div><p class="dp-st" id="dp-st" role="status">${esc(s.msg||'')}</p></div>`;
+    <div class="dp-sc"><p class="dp-tip">${ps.length?'點照片可以加留言、換順序或拿掉':'從相簿一次多選一些也沒關係，會看拍照日期，只留這一週的給你挑'}</p><div class="dp-grid">${ps.map(p=>`<button type="button" data-dp="photo" data-id="${esc(p.id)}" aria-label="編輯這張照片"><img src="${esc(photoUrl(p.photo))}" alt="">${p.notes?.length?`<em>${esc(p.notes[0])}</em>`:''}</button>`).join('')}${ps.length<DUMP_MAX?`<label><input type="file" id="dp-file" accept="image/*" multiple><b>＋</b>挑照片</label>`:''}</div><p class="dp-st" id="dp-st" role="status">${esc(s.msg||'')}</p></div>`;
   }else if(s.mode==='sort'){z.innerHTML=sortView(s)}
   else if(s.mode==='photo'){
     const ps=dumpPics(s.week),i=ps.findIndex(p=>p.id===s.id),p=ps[i];if(!p)return dpBack();
@@ -2685,7 +2686,7 @@ async function exportBackup(){
     const parts=[];
     for(const[k,b]of Object.entries(await KV.allImgs()))parts.push(new Blob([(parts.length?',':'')+JSON.stringify(k)+':'+JSON.stringify(await toData(b))]));
     const out={app:'tuantuan-diary',version:1,exported:new Date().toISOString(),data:{'tt.entries':entries,'tt.covers':covers,'tt.prefs':prefs,'tt.icons':icons,'tt.seen':seen,'tt.letters':letters,'tt.dumps':dumps,'tt.dumpText':dumpText,'tt.marks':marks}};
-    const name=`糰糰日記備份-${today()}.json`,file=new File([JSON.stringify(out).slice(0,-1)+',"images":{',...parts,'}}'],name,{type:'application/json'});
+    const name=`tuantuan-diary-備份-${today()}.json`,file=new File([JSON.stringify(out).slice(0,-1)+',"images":{',...parts,'}}'],name,{type:'application/json'});
     if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});bkStatus('選「儲存到檔案」就收好了');return}catch(e){if(e?.name==='AbortError'){bkStatus('');return}}}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href),60000);bkStatus('已下載備份檔');
@@ -2717,7 +2718,7 @@ async function importBackup(f){
     for(const x of d['tt.marks']||[]){const o=hm.get(x.id);if(MK[x.type]&&(!o||(x.updated||0)>(o.updated||0))){hm.set(x.id,x);nm++}}
     marks=[...hm.values()];ls.set('tt.marks',marks);
     setTouchIcon();drawMoods();renderData();drawIcons();bkStatus(`放回 ${n} 篇日記${nl?`、${nl} 封信`:''}${nd?`、${nd} 張 dump 照片`:''}${nm?`、${nm} 個重要的日子`:''}了`);
-  }catch{bkStatus('這個檔案讀不出來，確定是糰糰日記的備份嗎？')}
+  }catch{bkStatus('這個檔案讀不出來，確定是 tuantuan-diary 的備份嗎？')}
 }
 document.addEventListener('click',ev=>{if(ev.target.closest?.('#bkExport'))exportBackup()});
 document.addEventListener('change',ev=>{if(ev.target.id==='bkImport'&&ev.target.files?.[0])importBackup(ev.target.files[0])});
