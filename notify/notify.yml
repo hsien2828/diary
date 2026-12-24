@@ -1,0 +1,22 @@
+# 由糰糰日記自動放進私人空間 tuantuan-notify/.github/workflows/，每半小時看一次有沒有到時間的提醒
+name: 回信提醒
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  push:
+    paths: ['phone.json']
+permissions:
+  contents: write
+concurrency:
+  group: notify
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone -q --depth 1 "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" box
+          cd box
+          node send.mjs
