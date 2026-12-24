@@ -611,6 +611,7 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .th-open .fr0{z-index:2;filter:drop-shadow(0 10px 10px rgba(40,30,45,.28))}
 .th-open .fp{bottom:0;padding-bottom:66.67%}
 .th-open .fp img{inset:auto 0 100%;height:auto;aspect-ratio:900/420;transform:scaleY(-1)}
+#th-music{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px}#th-music .sg{margin:0;align-self:center;min-height:44px;font-size:14px}#th-next{font-size:14px}
 /* 圖和字都好了才一起出現 */
 #v-tree{transition:opacity .18s}#v-tree.th-wait{opacity:0;transition:none}
 .th-open .th-paper{z-index:1;margin:0 5.5%;padding-bottom:26%;box-shadow:0 2px 10px rgba(50,35,45,.32)}
@@ -868,6 +869,7 @@ window.Splash=(()=>{
     <div><h1>小樹洞</h1><p>把想說的話寫成一封信，裝進信封寄給我。過半天，我會回信給你。</p></div>
     <div id="th-tree" aria-hidden="true"></div>
   </div>
+  <div id="th-music" role="group" aria-label="寫信時的背景音樂"></div>
   <form id="th-form" autocomplete="off">
     <div class="th-open a"><div class="fp"><img alt="" decoding="sync" data-src="img/flapin.webp"></div><div class="bk0"><img alt="" decoding="sync" data-src="img/back.webp"></div><div class="th-paper">
       <div class="hd"><b>親愛的小樹洞：</b><span id="th-date"></span></div>
@@ -879,6 +881,7 @@ window.Splash=(()=>{
   <div id="th-letters"></div>
   <button type="button" class="ghost" id="th-try" hidden>放一封測試信，先試試收回信</button>
   <p class="th-help">信和日記是分開的，不會出現在日記或本子裡。如果難受到快撐不住，請不要只等回信，可以打 <a href="tel:1925">1925</a> 安心專線，24 小時都有人接。</p>
+  <p class="th-help">背景音樂是 Claude 做的，用了 <a href="https://archive.org/details/SalamanderGrandPianoV3" target="_blank" rel="noopener">Salamander Grand Piano</a>（Alexander Holm）和 <a href="https://github.com/nbrosowsky/tonejs-instruments" target="_blank" rel="noopener">tonejs-instruments</a> 的樂器音色，有混音和加工，授權是 <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>。</p>
 </section>
 
 <section id="v-dump" class="wrap" hidden>
@@ -1273,7 +1276,7 @@ const Music=(()=>{
   const a=new Audio();a.loop=true;
   let cur='',want=false,slow=false,again='',hush='';
   const on=k=>want&&cur===k;
-  const paint=()=>document.querySelectorAll('[data-sg]').forEach(b=>{const k=b.dataset.sg;b.classList.toggle('on',on(k));b.classList.toggle('wait',on(k)&&slow);if(!on(k))Lyric.off(b)});
+  const paint=()=>document.querySelectorAll('[data-sg]').forEach(b=>{const k=b.dataset.sg;b.classList.toggle('on',on(k));b.classList.toggle('wait',on(k)&&slow);if(b.id==='th-tune')b.setAttribute('aria-pressed',on(k));if(!on(k))Lyric.off(b)});
   /* 靈動島和鎖定畫面：歌名配上自己選的主圖示。畫成 256 的小圖，太大張 iPhone 縮小時會變灰格子 */
   let face='',faceOf=null;
   const drawFace=async()=>{const h=mainIcon(),u=photoUrl(icons.main)||'data:image/svg+xml,'+encodeURIComponent(h.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" '));
@@ -1303,6 +1306,7 @@ const Music=(()=>{
   SP.listen((ev,t)=>{if(!want||!SONGS[cur]?.sp)return;if(ev==='error')fail(t);else if(ev==='playing'){slow=false;const s=$('#lyr #sgStatus');if(s)s.textContent='';paint()}
     else if(ev==='lost'){slow=true;paint()}
     else if(ev==='blocked')fail('點一下就會播');else{want=false;paint()}});
+  a.addEventListener('ended',()=>{if(want)SONGS[cur]?.next?.()});
   /* 離開 App 就暫停，回來再接著播 */
   let back=false;
   addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){back=want;if(want){a.pause();if(SONGS[cur]?.sp)SP.pause();want=false;paint()}}else if(back){back=false;if(cur)start()}});
@@ -1321,7 +1325,7 @@ const Music=(()=>{
       if(x.sp){if(k!==cur){if(!SONGS[cur]?.sp||!want)stop();cur=k}return start()}
       if(SONGS[cur]?.sp)SP.pause(true);
       const u=x.lid?KV.urls[x.lid]:SONGS[k].url;
-      if(k!==cur){cur=k;again='';if(!u){want=true;return fail()}a.src=u}
+      if(k!==cur){cur=k;again='';if(!u){want=true;return fail()}a.src=u;a.loop=!x.next}
       start()},
     toggle(k){if(on(k))return stop();if(SONGS[k]?.sp){SP.push(SONGS[k].sp);SP.wake()}this.play(SONGS[k])},
     /* 打開本子的那一下先播一小段無聲的，讓之後翻頁時可以自動換歌 */
@@ -1688,7 +1692,7 @@ async function save(ev){
 /* ---------- sheet ---------- */
 /* 每次都換一個新的視窗，從最上面開始：同一個一直用，iPhone 會記得上次捲到哪。焦點放在視窗本身：放在底下的按鈕，iPhone 會自己捲過去 */
 function openSheet(h){const old=$('#sheet'),s=old.cloneNode(false);old.replaceWith(s);s.innerHTML=h;s.hidden=false;s.tabIndex=-1;s.focus({preventScroll:true});s.scrollTop=0;requestAnimationFrame(()=>{s.scrollTop=0})}
-function closeSheet(){if($('#reader').hidden)Music.stop();const next=$('#sheet .mk-pop');$('#sheet').hidden=true;$('#sheet').innerHTML='';if(next)setTimeout(dumpPrompt,350)}
+function closeSheet(){if($('#reader').hidden&&view!=='tree')Music.stop();const next=$('#sheet .mk-pop');$('#sheet').hidden=true;$('#sheet').innerHTML='';if(next)setTimeout(dumpPrompt,350)}
 function showEntry(id){const e=entries.find(x=>x.id===id);if(!e)return;
   openSheet(`<div class="box">${card(e)}${songLink(e.song)}<div class="acts"><button data-close>關閉</button><button data-edit="${esc(e.id)}">修改</button><button class="danger" data-del="${esc(e.id)}">刪除</button></div></div>`)}
 function drawIcons(){
@@ -2073,7 +2077,7 @@ function route(){
   for(const v of['write','tree','dump','days','books'])$('#v-'+v).hidden=v!==view;
   document.querySelectorAll('.tabs a').forEach(a=>a.dataset.v===view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   if(view==='books')drawBook();
-  if(view==='tree')drawTree();
+  if(view==='tree'){drawTree();drawTune();if(prefs.treeMusic)Music.play(tuneNow())} // 上次開著音樂離開，回來就接著放
   if(view==='dump')drawDumps();
 }
 /* ---------- 小樹洞 ---------- */
@@ -2101,6 +2105,23 @@ function warmTree(){
   return treeWarm=Promise.allSettled([...document.querySelectorAll('#v-tree img'),...treeImgs].map(i=>i.decode()).concat(fonts)).then(()=>{treeReady=true;new Image().src='img/blue.webp'});
 }
 if(document.readyState==='complete')setTimeout(warmTree,600);else addEventListener('load',()=>setTimeout(warmTree,600));
+/* 寫信時的背景音樂：每天隨機一首，放完接下一首。全部輪過一遍才會重複，和歌曲共用同一個播放器 */
+const TUNES=[['rain','雨夜慢拍'],['slow','走慢一點'],['waltz','雨裡的圓舞曲']].map(([id,name])=>({id,name,url:`music/${id}.mp3`,next:()=>nextTune()}));
+TUNES.forEach(x=>{SONGS[songKey(x)]=x});
+/* 用日期算順序，同一天每次打開都一樣，前後兩天也不會同一首 */
+const mix=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return(n^n>>>16)>>>0};
+const tuneOrder=c=>TUNES.map(x=>[mix(hash(x.id)+c*7919),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+function tuneOf(n){const k=TUNES.length,c=Math.floor(n/k),l=tuneOrder(c);if(l[0]===tuneOrder(c-1)[k-1])[l[0],l[1]]=[l[1],l[0]];return l[n-c*k]}
+let tuneDay='',tuneAt=0;
+const tuneNow=()=>{if(tuneDay!==today()){tuneDay=today();tuneAt=Math.round(parse(tuneDay)/DAY)}return tuneOf(tuneAt)};
+function drawTune(){const x=tuneNow(),k=songKey(x),on=Music.on(k);
+  setHTML($('#th-music'),`<button type="button" class="sg" id="th-tune" data-sg="${k}" aria-label="背景音樂：${x.name}"><i aria-hidden="true"><b></b><b></b><b></b></i><span>${x.name}</span></button><button type="button" class="ghost" id="th-next">換一首</button>`);
+  const b=$('#th-tune');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+function nextTune(){tuneNow();tuneAt++;drawTune();Music.play(tuneNow())}
+const keepTune=on=>{prefs={...prefs,treeMusic:on};saveCfg('cfg-prefs',prefs)};
+/* 開關由歌曲共用的點擊處理，這裡只記住下次要不要接著放 */
+$('#th-music').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.id==='th-next'){keepTune(true);nextTune()}else keepTune(!Music.on(b.dataset.sg))});
 function drawTree(){
   const warm=warmTree(),sec=$('#v-tree');
   if(!treeReady){sec.classList.add('th-wait');Promise.race([warm,new Promise(r=>setTimeout(r,1200))]).then(()=>sec.classList.remove('th-wait'))}
