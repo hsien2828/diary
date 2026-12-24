@@ -2105,7 +2105,7 @@ function warmTree(){
 }
 if(document.readyState==='complete')setTimeout(warmTree,600);else addEventListener('load',()=>setTimeout(warmTree,600));
 /* 寫信時的背景音樂：每天隨機一首，當天一直循環，按「換一首」才會換。全部輪過一遍才會重複，和歌曲共用同一個播放器 */
-const TUNES=[['rain','雨夜慢拍'],['slow','走慢一點'],['waltz','雨裡的圓舞曲'],['cat','巷口的貓'],['bus','末班公車'],['sea','海邊寫給你'],['cocoa','冬天的熱可可'],['lamp','窗邊的燈']].map(([id,name])=>({id,name,url:`music/${id}.mp3`}));
+const TUNES=[['rain','雨夜慢拍'],['slow','走慢一點'],['waltz','雨裡的圓舞曲'],['cat','巷口的貓'],['bus','末班公車'],['sea','海邊寫給你'],['cocoa','冬天的熱可可'],['lamp','窗邊的燈']].map(([id,name])=>({id,name,url:`music/${id}-long.mp3`}));
 TUNES.forEach(x=>{SONGS[songKey(x)]=x});
 /* 用日期算順序，同一天每次打開都一樣，前後兩天也不會同一首 */
 const mix=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return(n^n>>>16)>>>0};
