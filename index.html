@@ -2186,9 +2186,10 @@ async function takeReply(id){
 }
 /* ---------- 回信通知 ---------- */
 /* 糰糰關著時不能自己定時跳通知，所以借用你自己 GitHub 的私人空間 tuantuan-notify：糰糰把提醒的時間放過去，
-   那邊每半小時看一次，到了就傳通知。信的內容不會離開手機。寄通知的程式在 notify/ 裡，設定時由糰糰放進去。
-   tt.push 只存在這支手機、不放進備份：{tok 鑰匙, vapid 簽名用的鑰匙, ep 通知地址, due:{信的編號:檔名}, bad 鑰匙失效} */
+   那邊會提早醒來等，到了就傳通知。信的內容不會離開手機。寄通知的程式在 notify/ 裡，設定時由糰糰放進去。
+   tt.push 只存在這支手機、不放進備份：{tok 鑰匙, vapid 簽名用的鑰匙, ep 通知地址, due:{信的編號:檔名}, bad 鑰匙失效, ver 那邊的程式是第幾版} */
 const NOTE=(()=>{
+  const VER=2;   // 改了 notify/ 裡的檔案就加一，手機下次打開會自己換新
   const OWNER='hsien2828',REPO='tuantuan-notify',EMPTY='e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
   const NEW_REPO=`https://github.com/new?owner=${OWNER}&name=${REPO}&visibility=private&description=${encodeURIComponent('tuantuan-diary 的回信提醒，只放時間')}`;
   const NEW_KEY=`https://github.com/settings/personal-access-tokens/new?name=${REPO}&description=${encodeURIComponent('tuantuan-diary 的回信通知')}&target_name=${OWNER}&expires_in=365&contents=write&workflows=write`;
@@ -2218,6 +2219,8 @@ const NOTE=(()=>{
     return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
   }
   const phone=(sub,vapid,test)=>save('phone.json',JSON.stringify({sub,vapid,test,at:Date.now()},null,1));
+  const program=()=>Promise.all(['send.mjs','notify.yml'].map(async f=>{const x=await fetch('notify/'+f,{cache:'no-store'}).catch(()=>null),t=x?.ok?await x.text():'';
+      if(!t||t.trimStart().startsWith('<'))throw err('沒有網路，等一下再試一次');return t}));
   async function setup(tok,tell){
     if(Notification.permission!=='granted')throw err('先做第 1 步，允許通知');
     if(!/^github_pat_\w{20,}$/.test(tok))throw err('這不像鑰匙。鑰匙是 github_pat_ 開頭的一長串字');
@@ -2227,14 +2230,13 @@ const NOTE=(()=>{
     if(!r.ok)throw err(`GitHub 沒有回應（${r.status}），等一下再試`);
     if(!(await r.json()).private)throw err(`${REPO} 是公開的，請刪掉，照第 2 步重新開一個私人的`);
     tell('正在把發通知的程式放過去…');
-    const files=await Promise.all(['send.mjs','notify.yml'].map(async f=>{const x=await fetch('notify/'+f,{cache:'no-store'}).catch(()=>null),t=x?.ok?await x.text():'';
-      if(!t||t.trimStart().startsWith('<'))throw err('沒有網路，等一下再試一次');return t}));
+    const files=await program();
     let vapid=get().vapid;
     if(!vapid){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
       vapid={pub:b64(await crypto.subtle.exportKey('raw',k.publicKey)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),jwk:await crypto.subtle.exportKey('jwk',k.privateKey)}}
     await save('send.mjs',files[0],tok);await save('.github/workflows/notify.yml',files[1],tok);
     const sub=await subscribe(vapid);
-    await put({tok,vapid,bad:0});await phone(sub,vapid,true);await put({ep:sub.endpoint});
+    await put({tok,vapid,bad:0,ver:VER});await phone(sub,vapid,true);await put({ep:sub.endpoint});
     sync();draw();
   }
   /* 手機和那邊對一次：還沒到時間的信都要有提醒，刪掉的信就把提醒也拿掉。失敗了下次打開再試 */
@@ -2251,6 +2253,7 @@ const NOTE=(()=>{
     for(const[id,n]of Object.entries(due)){if(letters.some(l=>l.id===id)&&Number(n.slice(0,13))>now)continue;
       if(Number(n.slice(0,13))>now){const r=await api('/contents/due/'+n,{method:'DELETE',body:JSON.stringify({message:'信刪掉了',sha:EMPTY})});if(!r.ok&&r.status!==404)continue}
       delete due[id];await put({due:{...due}})}
+    if(get().ver!==VER){const[send,yml]=await program();await save('.github/workflows/notify.yml',yml);await save('send.mjs',send);await put({ver:VER})}
   }
   async function off(){
     const sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription();await sub?.unsubscribe();
@@ -2260,7 +2263,7 @@ const NOTE=(()=>{
   function draw(){const b=$('#th-note');b.hidden=!can()&&!/iPhone|iPad/.test(navigator.userAgent);b.textContent=on()?(get().bad?'通知停了，要換一組新鑰匙':'回信通知：開著'):'回信時間到了，通知我'}
   function open(){
     if(!can()){openSheet(`<div class="box"><div class="panel"><h3>回信通知</h3><p class="sample">要從 iPhone 主畫面的圖示打開 tuantuan-diary，才能開通知。</p></div><div class="acts"><button data-close>關閉</button></div></div>`);return}
-    if(on()&&!get().bad){openSheet(`<div class="box"><div class="panel"><h3>回信通知開著</h3><p class="sample">小樹洞可以收回信時，手機會跳通知，可能會晚到半小時左右。</p><p class="sample" id="nt-say" role="status"></p></div><div class="acts"><button data-close>關閉</button><button data-nt="test">傳一則試試</button><button class="danger" data-nt="off">不要通知了</button></div></div>`);return}
+    if(on()&&!get().bad){openSheet(`<div class="box"><div class="panel"><h3>回信通知開著</h3><p class="sample">小樹洞可以收回信時，手機會跳通知。有時會晚到幾小時，時間到了不用等通知，直接來收就好。</p><p class="sample" id="nt-say" role="status"></p></div><div class="acts"><button data-close>關閉</button><button data-nt="test">傳一則試試</button><button class="danger" data-nt="off">不要通知了</button></div></div>`);return}
     const ok=Notification.permission==='granted';
     openSheet(`<div class="box"><div class="panel nt"><h3>回信時間到了，通知我</h3>
       <p class="sample">照著做一次就好。信的內容不會傳出去，只會放提醒的時間和這支手機的通知地址。</p>

@@ -1,4 +1,5 @@
-# 由糰糰日記自動放進私人空間 tuantuan-notify/.github/workflows/，每半小時看一次有沒有到時間的提醒
+# 由糰糰日記自動放進私人空間 tuantuan-notify/.github/workflows/，到了回信時間就傳通知。
+# 說好每半小時跑一次，但 GitHub 常常隔四到六小時才跑，所以快到時間的提醒會先醒來，等到那一刻再傳
 name: 回信提醒
 on:
   schedule:
@@ -7,12 +8,13 @@ on:
     paths: ['phone.json']
 permissions:
   contents: write
+  actions: read
 concurrency:
-  group: notify
+  group: notify-${{ github.event_name }}
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 345
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}

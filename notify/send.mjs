@@ -40,23 +40,80 @@ export async function push(phone, title, body) {
   if (!r.ok) throw new Error(`通知沒有送出：${r.status} ${(await r.text()).slice(0, 200)}`);
 }
 
+const MIN = 60000;
+const LOOK = 330 * MIN;   // 最多提早這麼久醒來等（GitHub 一次最多跑六小時）
+const FREE = 1800;        // 私人空間每月免費 2000 分鐘，留一點不要用完
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function api(path, opt = {}) {
+  for (let i = 1; ; i++) {
+    const r = await fetch(`${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}${path}`, {
+      ...opt, headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json' },
+    }).catch(() => null);
+    if (r && r.status < 500) return r;
+    if (i === 4) throw new Error(`連不到 GitHub：${r?.status ?? '沒有回應'}`);
+    await sleep(i * 5000);
+  }
+}
+async function get(path) {
+  const r = await api(path);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`GitHub 沒有回應：${r.status} ${path.split('?')[0]}`);
+  return r.json();
+}
+
+// 這個月用掉幾分鐘。排隊的時間不算，所以比較久的那幾次要看真正開始跑的時間
+async function used(now = Date.now()) {
+  const from = new Date(now).toISOString().slice(0, 8) + '01';
+  const span = (a, b) => Math.ceil((Date.parse(b) - Date.parse(a)) / MIN);
+  let sum = 0;
+  for (let page = 1; page <= 20; page++) {
+    const runs = (await get(`/actions/runs?created=%3E%3D${from}&per_page=100&page=${page}`))?.workflow_runs || [];
+    for (const r of runs) {
+      if (r.status !== 'completed') continue;
+      const n = Math.max(1, span(r.run_started_at, r.updated_at));
+      if (n <= 3) { sum += n; continue; }
+      for (const j of (await get(`/actions/runs/${r.id}/jobs`))?.jobs || []) if (j.started_at && j.completed_at && j.runner_id) sum += Math.max(1, span(j.started_at, j.completed_at));
+    }
+    if (runs.length < 100) break;
+  }
+  return sum;
+}
+
+const reminders = async () => ((await get('/contents/due')) || []).map(f => f.name).filter(n => /^\d{13}-\w+$/.test(n)).sort();
+const at = n => Number(n.slice(0, 13));
+
+async function sendReady(names) {
+  const file = await get('/contents/phone.json');   // 等的時候手機可能換了地址，所以傳之前再看一次
+  if (!file) return;
+  await push(JSON.parse(Buffer.from(file.content, 'base64').toString('utf8')), '可以收回信了', '你寄給小樹洞的信，回信時間到了。');
+  for (const n of names) {
+    const r = await api('/contents/due/' + n, { method: 'DELETE', body: JSON.stringify({ message: '提醒過了', sha: EMPTY }) });
+    if (!r.ok && r.status !== 404) throw new Error(`提醒沒有清掉：${r.status}`);
+  }
+}
+
 async function main() {
   if (!fs.existsSync('phone.json')) return console.log('還沒有設定手機');
-  const phone = JSON.parse(fs.readFileSync('phone.json', 'utf8'));
-  if (process.env.GITHUB_EVENT_NAME === 'push' && phone.test) await push(phone, '通知設定好了', '小樹洞的回信時間到了，就會像這樣告訴你。');
-
-  const names = fs.existsSync('due') ? fs.readdirSync('due').filter(n => /^\d{13}-\w+$/.test(n)) : [];
-  const ready = names.filter(n => Number(n.slice(0, 13)) <= Date.now());
-  console.log(`還有 ${names.length} 個提醒，${ready.length} 個到時間`);
-  if (!ready.length) return;
-  await push(phone, '可以收回信了', '你寄給小樹洞的信，回信時間到了。');
-  for (const n of ready) {
-    const r = await fetch(`${process.env.GITHUB_API_URL}/repos/${process.env.GITHUB_REPOSITORY}/contents/due/${n}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json' },
-      body: JSON.stringify({ message: '提醒過了', sha: EMPTY }),
-    });
-    if (!r.ok && r.status !== 404) throw new Error(`提醒沒有清掉：${r.status}`);
+  if (process.env.GITHUB_EVENT_NAME === 'push') {
+    const phone = JSON.parse(fs.readFileSync('phone.json', 'utf8'));
+    if (phone.test) await push(phone, '通知設定好了', '小樹洞的回信時間到了，就會像這樣告訴你。');
+    return;
+  }
+  const start = Date.now();
+  const told = new Set();   // 清單可能慢一點才更新，傳過的不要再傳
+  let left = null;
+  for (;;) {
+    const names = (await reminders()).filter(n => !told.has(n)), ready = names.filter(n => at(n) <= Date.now());
+    console.log(`還有 ${names.length} 個提醒，${ready.length} 個到時間`);
+    if (ready.length) { await sendReady(ready); ready.forEach(n => told.add(n)); continue; }
+    if (!names.length) return;
+    const wait = at(names[0]) - Date.now();
+    if (at(names[0]) - start > LOOK) return console.log('下一個還很久，下次再看');
+    left ??= FREE - await used().catch(e => (console.log(e.message), FREE + 1));
+    if ((at(names[0]) - start) / MIN > left) return console.log('這個月的免費時間快用完了，不等');
+    console.log(`等 ${Math.ceil(wait / MIN)} 分鐘`);
+    await sleep(Math.max(wait, 0) + 1000);
   }
 }
 
