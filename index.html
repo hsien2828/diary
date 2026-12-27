@@ -664,6 +664,7 @@ h2.sh{font-size:20px;margin:18px 0 2px}
 .dp-pop .fan img:nth-child(odd){transform:rotate(-6deg)}.dp-pop .fan img:nth-child(even){transform:rotate(5deg) translateY(-4px)}
 .dp-pop .acts button.btn{background:var(--ink);color:var(--bg)}
 .dp-pop .stats{margin:0 0 16px}.dp-pop .stats div{background:var(--bg);padding:12px 6px}.dp-pop .stats span{display:block;line-height:1.35;margin-top:4px}.dp-pop p.again{font-size:13px;margin:12px 0 0}
+#sheet .dp-pop~.th-get .ghost{width:100%}
 #recap{width:100%;margin-bottom:12px}
 .dp-pop .skip{font-size:13px;color:var(--mute);text-decoration:underline;margin-top:4px}
 .dp{position:fixed;top:0;left:0;right:0;height:100%;z-index:30;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
@@ -2183,7 +2184,7 @@ async function keepReply(id,text){
 }
 async function takeReply(id){
   let t=null;try{t=(await navigator.clipboard.readText()).trim()}catch{}
-  if(t&&t.startsWith('【小樹洞 ')){showLetter(id,'現在複製的是你的信。先到 Claude 按「複製回信」，再回來按「把回信收進 tuantuan-diary」');return}
+  if(t&&t.startsWith('【小樹洞')){showLetter(id,'現在複製的是你的信。先到 Claude 按「複製回信」，再回來按「把回信收進 tuantuan-diary」');return}
   if(t&&/[—–-]\s*小樹洞$/.test(t)){keepReply(id,t);return}
   /* 讀不到，或剪貼板裡不像回信：讓人自己確認再放進去 */
   showLetter(id,t?'剪貼板裡的字不太像回信，看一下對不對':'讀不到剪貼板，把回信貼在下面');
@@ -2568,7 +2569,10 @@ const DPA={
   popplay:id=>{closeSheet();playMonth(id,null,{mode:'month',month:id})},
   popmonth:id=>{closeSheet();DPA.month(id)},
   popadd:id=>{closeSheet();dumpMonth=id;goView('dump');scrollTo(0,0)},
-  recap:id=>openRecap(id)
+  recap:id=>openRecap(id),
+  recapask:id=>copyNow(carryMonth(id)),
+  recaptake:id=>takeLong(id),
+  recapput:id=>keepLong(id,$('#th-manual').value)
 };
 async function addNote(){
   const i=$('#dp-note'),v=i?.value.trim();if(!v)return true;
@@ -2612,12 +2616,46 @@ function dumpPrompt(){
 /* 每月回顧：寫了幾篇日記、放了幾張 dump 照片、寄了幾封信給小樹洞（測試信不算） */
 const TEST_MAIL='（這是測試信';
 const monthCount=m=>({days:entries.filter(e=>e.date.startsWith(m)).length,pics:monthPics(m).length,
-  mail:letters.filter(l=>ymd(new Date(l.sent)).startsWith(m)&&!l.text.startsWith(TEST_MAIL)).length});
-function openRecap(m){
+  mail:monthMail(m).length});
+const monthMail=m=>letters.filter(l=>ymd(new Date(l.sent)).startsWith(m)&&!l.text.startsWith(TEST_MAIL)).sort((a,b)=>a.sent-b.sent);
+function openRecap(m,err=''){
   const ps=monthPics(m),c=monthCount(m),now=m===today().slice(0,7);
   openSheet(`<div class="box"><div class="panel dp-pop">${ps.length?`<div class="fan">${ps.filter((_,i)=>i%Math.ceil(ps.length/3)===0).slice(0,3).map(p=>`<img src="${esc(photoUrl(p.photo))}" alt="">`).join('')}</div>`:mainIcon()}<h3>${Number(m.slice(5))} 月回顧</h3><p>${now?'這個月到今天為止':'這個月的你，留下了這些'}</p>
   <div class="stats"><div><b>${c.days}</b><span>篇日記</span></div><div><b>${c.pics}</b><span>張 dump 照片</span></div><div><b>${c.mail}</b><span>封樹洞信</span></div></div>
-  <div class="acts">${ps.length?`<button type="button" class="btn" data-dp="popplay" data-id="${m}">▶ 播放 dump</button><button type="button" data-dp="popmonth" data-id="${m}">看拼貼</button>`:`<button type="button" class="btn" data-dp="popadd" data-id="${m}">挑照片做 dump</button>`}<button type="button" data-close>關閉</button></div>${now?'':'<p class="again">想再看一次，到「我的日子」翻到這個月就有</p>'}</div></div>`);
+  <div class="acts">${ps.length?`<button type="button" class="btn" data-dp="popplay" data-id="${m}">▶ 播放 dump</button><button type="button" data-dp="popmonth" data-id="${m}">看拼貼</button>`:`<button type="button" class="btn" data-dp="popadd" data-id="${m}">挑照片做 dump</button>`}<button type="button" data-close>關閉</button></div>${now?'':'<p class="again">想再看一次，到「我的日子」翻到這個月就有</p>'}</div>${longLetter(m,c.mail,now,err)}</div>`);
+}
+/* 每月長信：把整個月寄出的樹洞信一起帶到 Claude 的信箱，換回一封統整的長回信。收好的長信存在 tt.recaps[月份] */
+let recaps=ls.get('tt.recaps',{});
+function longLetter(m,n,now,err){
+  const k=Number(m.slice(5)),x=recaps[m];
+  if(x)return paper(`給你的 ${k} 月長信`,thDate(x.at),x.t,'小樹洞',prefs.font||'serif');
+  if(!n)return'';
+  if(now)return say(`${k} 月結束後，小樹洞會把這個月的信一起讀完，回你一封長長的信`);
+  return `<div class="th-get"><b>${k} 月的長信</b><p>小樹洞會把你這個月寄出的 ${n} 封信一起讀完，統整成一封長長的回信。</p>
+    <a class="btn" href="${MAILBOX}" target="_blank" rel="noopener" data-dp="recapask" data-id="${m}">到 Claude 收長信</a>
+    <p role="status">${err?esc(err):'這個月的信會先幫你複製好，再打開 Claude。在那邊點兩下框框，選「貼上」，就會開始寫。'}</p>
+    <button type="button" class="ghost" data-dp="recaptake" data-id="${m}">把長信收進回顧</button>
+    <p>寫好後在 Claude 按「複製長信」，回來再按這裡。</p>
+    <div id="th-paste" hidden><textarea id="th-manual" aria-label="貼上長信" placeholder="長按這裡，貼上長信"></textarea><button type="button" class="btn" data-dp="recapput" data-id="${m}">放進回顧</button></div></div>`;
+}
+/* 全部加起來最多約四萬字，太長時每封平均留前面的部分 */
+function carryMonth(m){
+  const l=monthMail(m),max=Math.floor(40000/l.length);
+  return `【小樹洞回顧 ${m} ${l.length}】\n`+l.map(x=>`〔${thDate(x.sent)} 的信〕\n${x.text.length>max?x.text.slice(0,max)+'…（後面太長，先省略）':x.text}`).join('\n\n');
+}
+const LONG_END=/\s*[—–-]+\s*小樹洞 (\d{4}-\d\d) 長信\s*$/;
+async function keepLong(m,text){
+  const t=text.replace(LONG_END,'').trim();if(!t)return;
+  const next={...recaps,[m]:{t,at:Date.now()}};
+  if(!await ls.set('tt.recaps',next)){openRecap(m,'沒有存好，再按一次試試');return}
+  recaps=next;openRecap(m);
+}
+async function takeLong(m){
+  let t='';try{t=(await navigator.clipboard.readText()).trim()}catch{}
+  if(t.startsWith('【小樹洞')){openRecap(m,'現在複製的是你的信。先到 Claude 按「複製長信」，再回來按「把長信收進回顧」');return}
+  const k=LONG_END.exec(t)?.[1];if(k===m){keepLong(m,t);return}
+  openRecap(m,k?`這封是 ${Number(k.slice(5))} 月的長信，請到 Claude 複製 ${Number(m.slice(5))} 月的`:t?'剪貼板裡的字不太像長信，看一下對不對':'讀不到剪貼板，把長信貼在下面');
+  if(!k){$('#th-paste').hidden=false;$('#th-manual').value=t}
 }
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(dumpPrompt,600)});
 
@@ -2732,7 +2770,7 @@ async function exportBackup(){
     /* 照片一張一張轉好就收成 Blob，照片很多時才不會一次佔滿記憶體 */
     const parts=[];
     for(const[k,b]of Object.entries(await KV.allImgs()))parts.push(new Blob([(parts.length?',':'')+JSON.stringify(k)+':'+JSON.stringify(await toData(b))]));
-    const out={app:'tuantuan-diary',version:1,exported:new Date().toISOString(),data:{'tt.entries':entries,'tt.covers':covers,'tt.prefs':prefs,'tt.icons':icons,'tt.seen':seen,'tt.letters':letters,'tt.dumps':dumps,'tt.dumpText':dumpText,'tt.marks':marks}};
+    const out={app:'tuantuan-diary',version:1,exported:new Date().toISOString(),data:{'tt.entries':entries,'tt.covers':covers,'tt.prefs':prefs,'tt.icons':icons,'tt.seen':seen,'tt.letters':letters,'tt.dumps':dumps,'tt.dumpText':dumpText,'tt.marks':marks,'tt.recaps':recaps}};
     const name=`tuantuan-diary-備份-${today()}.json`,file=new File([JSON.stringify(out).slice(0,-1)+',"images":{',...parts,'}}'],name,{type:'application/json'});
     if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:name});bkStatus('選「儲存到檔案」就收好了');return}catch(e){if(e?.name==='AbortError'){bkStatus('');return}}}
     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();
@@ -2762,6 +2800,7 @@ async function importBackup(f){
     dumps=[...hd.values()];keep('tt.dumps',dumps);
     for(const[m,x]of Object.entries(d['tt.dumpText']||{}))if((x.updated||0)>(dumpText[m]?.updated||0))dumpText={...dumpText,[m]:x};
     keep('tt.dumpText',dumpText);drawDumps();
+    recaps={...(d['tt.recaps']||{}),...recaps};keep('tt.recaps',recaps);
     const hm=new Map(marks.map(x=>[x.id,x]));let nm=0;
     for(const x of d['tt.marks']||[]){const o=hm.get(x.id);if(MK[x.type]&&(!o||(x.updated||0)>(o.updated||0))){hm.set(x.id,x);nm++}}
     marks=[...hm.values()];keep('tt.marks',marks);
