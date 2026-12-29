@@ -36,7 +36,7 @@ h1,h2,h3{line-height:1.15;margin:0;font-weight:600}
 @media(max-width:440px){.top .scr{display:none}}
 @media(max-width:374px){.top b{font-size:15px;letter-spacing:0}}
 .top .scr{color:var(--gold);font-size:14px;margin-inline-start:4px}
-.pill{margin-inline-start:auto;border:1px solid var(--line);padding:4px 14px;border-radius:999px;font-size:14px;white-space:nowrap}
+.top .gear{margin-inline-start:auto}
 .gear{width:44px;border:1px solid var(--line);display:grid;place-items:center}
 .gear svg{width:20px}
 .note{max-width:680px;margin:0 auto;padding:0 16px;font-size:13px;color:var(--mute)}
@@ -110,6 +110,7 @@ p.edf{min-height:7.6em}
 .mhead h2{font-size:clamp(26px,7vw,36px);margin-inline-end:auto}
 .mhead button{width:44px;border:1px solid var(--line);font-size:18px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+#stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 .stats div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
 .stats b{display:block;font-size:26px;line-height:1.1;color:var(--acc);font-weight:600}
 .stats span{font-size:12px;color:var(--mute)}
@@ -828,7 +829,6 @@ window.Splash=(()=>{
 </script>
 <header class="top">
   <span class="logo" id="logo"></span><b>tuantuan-diary</b><span class="scr">my little days</span>
-  <span class="pill" id="streak">連續 0 天</span>
   <button class="gear" id="openIcons" aria-label="我的圖示"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
 </header>
 <div class="banner" id="banner" hidden></div>
@@ -1712,7 +1712,6 @@ async function delEntry(id,btn){
 }
 
 /* ---------- days ---------- */
-function streak(){const set=new Set(entries.map(e=>e.date));let d=new Date(),n=0;if(!set.has(ymd(d)))d.setDate(d.getDate()-1);while(set.has(ymd(d))){n++;d.setDate(d.getDate()-1)}return n}
 function catChips(cur,attr){return `<button type="button" ${attr}="all" aria-pressed="${cur==='all'}">全部</button>`+CATS.map(c=>`<button type="button" ${attr}="${c.id}" aria-pressed="${cur===c.id}">${c.n}</button>`).join('')}
 function drawDays(){
   const[y,m]=calMonth.split('-').map(Number);
@@ -1720,7 +1719,7 @@ function drawDays(){
   $('#dcats').innerHTML=catChips(dcat,'data-dcat');
   const list=sorted().filter(e=>e.date.startsWith(calMonth)&&inCat(e,dcat));
   const byDay={};list.forEach(e=>byDay[e.date]=e);drawMarks();
-  $('#stats').innerHTML=`<div><b>${list.length}</b><span>這個月幾篇</span></div><div><b>${list.reduce((s,e)=>s+(e.text||'').length,0)}</b><span>寫了多少字</span></div><div><b>${streak()}</b><span>連續天數</span></div>`;
+  $('#stats').innerHTML=`<div><b>${list.length}</b><span>這個月幾篇</span></div><div><b>${list.reduce((s,e)=>s+(e.text||'').length,0)}</b><span>寫了多少字</span></div>`;
   $('#recap').dataset.id=calMonth;$('#recap').textContent=`看 ${m} 月回顧`;$('#recap').disabled=calMonth>today().slice(0,7);
   const first=new Date(y,m-1,1).getDay(),days=new Date(y,m,0).getDate(),t=today();
   let h=[...WK].map(w=>`<i>${w}</i>`).join('')+'<span></span>'.repeat(first);
@@ -2070,7 +2069,7 @@ function openBk(k){openBook=k;bcat=k.split(':')[0];if(view!=='books')goView('boo
 
 /* ---------- render & events ---------- */
 function renderData(){
-  $('#streak').textContent=`連續 ${streak()} 天`;$('#logo').innerHTML=mainIcon();
+  $('#logo').innerHTML=mainIcon();
   drawDays();if(!$('#dz').hidden)return;drawShelves();if(view==='books')drawBook();drawBanner();
 }
 function goView(v){history.replaceState(null,'','#'+v);route()}
